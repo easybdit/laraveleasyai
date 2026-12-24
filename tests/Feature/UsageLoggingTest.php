@@ -149,6 +149,7 @@ class UsageLoggingTest extends TestCase
     {
         config([
             'ai.usage_logging.enabled'         => true,
+            'ai.providers.openai.image_model'  => 'dall-e-3',
             'ai.pricing.openai.image.dall-e-3' => 0.04,
         ]);
 
