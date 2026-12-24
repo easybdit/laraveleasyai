@@ -5,6 +5,7 @@
 ### 📝 Docs: clearer README and package description
 
 - README opens with a plain one-paragraph summary of what the package is and does, lists all providers (Gemini, Groq, Together AI were missing from the headline), and uses the name **Laravel Easy AI** to match the package name (`easybdit/laraveleasyai`) and stand apart from other Laravel AI packages in search.
+- New **How it works** section near the top: a flowchart (`art/flow.svg`, same style as EasyBkash) plus the same six steps in text, so search engines and screen readers get it too.
 - New **FAQ** section with the questions people search for (ChatGPT/Claude/Gemini in Laravel, free use with Ollama, chat UI, RAG, versions, license).
 - Two sentences that still said Anthropic has no native JSON mode now describe v2.22.0's behavior.
 - `composer.json`: the Packagist description names every provider and the main features; keywords tidied (added `laravel-ai`, `laravel-chatgpt`, `together-ai`, `structured-output`, `embeddings`, `ai-assistant`; removed vague `projects`, `caching`, `postgres`, `machine-learning`).

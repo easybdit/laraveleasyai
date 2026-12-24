@@ -19,6 +19,7 @@
 </p>
 
 <p align="center">
+  <a href="#how-it-works">How it works</a> •
   <a href="#-quick-start">Quick Start</a> •
   <a href="#-built-in-chat-ui">Chat UI</a> •
   <a href="#-projects--knowledge-bases">Projects</a> •
@@ -48,6 +49,19 @@
 **Laravel Easy AI** (`easybdit/laraveleasyai`) is a free, open-source (MIT) Laravel package for adding AI to a PHP app. You write one line of code, and it works with **OpenAI (ChatGPT), Anthropic (Claude), Google Gemini, Ollama (free, on your own server), DeepSeek, Groq, Together AI**, or any OpenAI-compatible API. Switching provider means changing one word, not rewriting code.
 
 Install it and you get a working **AI chat page at `/ai-chat`**, a **knowledge-base chatbot** that answers from your own documents (RAG), **AI agents with tool calling**, **structured JSON output**, streaming, usage and cost tracking, and an admin settings page — no frontend build, no separate vector database.
+
+## How it works
+
+<p align="center"><img src="https://raw.githubusercontent.com/easybdit/laraveleasyai/main/art/flow.svg" alt="How Laravel Easy AI works: your app calls ai() or AI::chat(), the package adds retry, cache and your documents, sends it to ChatGPT, Claude, Gemini, Ollama, DeepSeek or Groq, and returns the same reply shape for every AI" width="100%"></p>
+
+1. **Your app** asks a question — `ai('...')`, `AI::chat($messages)`, or a visitor types in the ready-made `/ai-chat` page.
+2. **Laravel Easy AI** adds retry and caching (plus rate limits on the chat page), and — if you use RAG — the matching parts of your own documents.
+3. It sends the request to **the AI you chose** in `.env` — ChatGPT, Claude, Gemini, Ollama, DeepSeek, Groq, Together AI or any OpenAI-compatible API.
+4. **The model answers** — as text, as a live stream, or by calling one of your PHP tools (the package runs the tool and asks again).
+5. You get back **one reply shape**, whichever AI answered, with token usage and cost logged.
+6. **Back in your app**, show it, save it, or read it as JSON with `getStructuredData()`.
+
+New here? Jump to the [installation](#-installation) or the step-by-step [Tutorial](TUTORIAL.md).
 
 ---
 
