@@ -35,7 +35,9 @@ return [
             // supports if you set this to one of them, just as a
             // data:image/...;base64 string instead of a URL — meaningfully
             // larger if you store the resulting chat message.
-            'image_model' => env('AI_OPENAI_IMAGE_MODEL', 'dall-e-3'),
+            // dall-e-3 (the default until v2.22.0) was removed from the API on
+            // 2026-05-12, so every image request on that default failed.
+            'image_model' => env('AI_OPENAI_IMAGE_MODEL', 'gpt-image-2'),
             // Off by default, same posture as Together's own image_enabled —
             // image generation is billed separately from chat and shouldn't
             // turn on just because an OpenAI key is configured. Once on, the
@@ -53,7 +55,9 @@ return [
             'driver'  => 'anthropic',
             'api_key' => env('AI_ANTHROPIC_KEY'),
             'url'     => env('AI_ANTHROPIC_URL', 'https://api.anthropic.com/v1'),
-            'model'   => env('AI_ANTHROPIC_MODEL', 'claude-sonnet-4-20250514'),
+            // claude-sonnet-4-20250514 (the default until v2.22.0) was retired on
+            // 2026-06-15; every call on that default failed.
+            'model'   => env('AI_ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
             'version' => env('AI_ANTHROPIC_VERSION', '2023-06-01'),
             'timeout' => (int) env('AI_ANTHROPIC_TIMEOUT', 60),
             'vision'  => true,
@@ -62,6 +66,16 @@ return [
             // the driver bumps max_tokens automatically when needed.
             'think'              => filter_var(env('AI_ANTHROPIC_THINK'), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE),
             'think_budget_tokens' => (int) env('AI_ANTHROPIC_THINK_BUDGET', 10000),
+            // Newer models (Opus 4.6+, Sonnet 4.6+, Haiku 5.5, Fable) use
+            // adaptive thinking instead of a token budget; 'effort' steers
+            // how hard they think: low | medium | high | xhigh | max.
+            // null = the model's own default. Ignored on older models.
+            // Some newer models think a little even without ->think(true):
+            // AI_ANTHROPIC_EFFORT=low keeps plain chat fast and cheap.
+            'effort'        => env('AI_ANTHROPIC_EFFORT'),
+            // Thinking text shown while streaming on newer models:
+            // 'summarized' (readable, the old behavior) or 'omitted'.
+            'think_display' => env('AI_ANTHROPIC_THINK_DISPLAY', 'summarized'),
             'options' => ['max_tokens' => 2000],
         ],
         'deepseek' => [
@@ -77,7 +91,9 @@ return [
             'driver'  => 'groq',
             'api_key' => env('AI_GROQ_KEY'),
             'url'     => env('AI_GROQ_URL', 'https://api.groq.com/openai/v1'),
-            'model'   => env('AI_GROQ_MODEL', 'llama-3.3-70b-versatile'),
+            // llama-3.3-70b-versatile (the default until v2.22.0) was shut down
+            // 2026-08-16; openai/gpt-oss-120b is Groq's own replacement.
+            'model'   => env('AI_GROQ_MODEL', 'openai/gpt-oss-120b'),
             'timeout' => (int) env('AI_GROQ_TIMEOUT', 60),
             'vision'  => false,
             'options' => ['temperature' => 0.7, 'max_tokens' => 2000],
@@ -86,7 +102,8 @@ return [
             'driver'  => 'gemini',
             'api_key' => env('AI_GEMINI_KEY'),
             'url'     => env('AI_GEMINI_URL', 'https://generativelanguage.googleapis.com/v1beta'),
-            'model'   => env('AI_GEMINI_MODEL', 'gemini-2.0-flash'),
+            // gemini-2.0-flash (the default until v2.22.0) was shut down 2026-06-01.
+            'model'   => env('AI_GEMINI_MODEL', 'gemini-3.6-flash'),
             'timeout' => (int) env('AI_GEMINI_TIMEOUT', 60),
             'vision'  => true,
             // null = model's own default; true/false explicitly requests

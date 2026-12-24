@@ -51,7 +51,7 @@ AI_OPENAI_MODEL=gpt-4o-mini
 
 ```env
 AI_ANTHROPIC_KEY=sk-ant-...
-AI_ANTHROPIC_MODEL=claude-sonnet-4-20250514
+AI_ANTHROPIC_MODEL=claude-sonnet-5-5
 ```
 
 ```env
@@ -61,12 +61,12 @@ AI_DEEPSEEK_MODEL=deepseek-chat
 
 ```env
 AI_GROQ_KEY=gsk_...
-AI_GROQ_MODEL=llama-3.3-70b-versatile
+AI_GROQ_MODEL=openai/gpt-oss-120b
 ```
 
 ```env
 AI_GEMINI_KEY=...
-AI_GEMINI_MODEL=gemini-2.0-flash
+AI_GEMINI_MODEL=gemini-3.6-flash
 ```
 
 ```env
@@ -269,7 +269,7 @@ AI_TAVILY_API_KEY=tvly-...
 
 ```php
 $url = AI::provider('together')->generateImage('a red fox in snow'); // FLUX, hosted URL
-$url = AI::provider('openai')->generateImage('a red fox in snow');   // dall-e-3 by default, also a hosted URL
+$url = AI::provider('openai')->generateImage('a red fox in snow');   // gpt-image-2 by default, a data: URI
 $url = AI::provider('gemini')->generateImage('a red fox in snow');   // "Nano Banana" — always base64, no URL option
 ```
 
