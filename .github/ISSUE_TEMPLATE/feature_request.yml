@@ -1,0 +1,17 @@
+name: ✨ Feature request
+description: Suggest an idea or a new provider
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do?
+      description: The problem you are trying to solve, in your own words.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+      description: Example code of how you'd like to use it, if you have one.
+      render: php

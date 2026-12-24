@@ -187,7 +187,7 @@ Ollama got you this far for free, but for a real customer-facing product you'll 
 
 ```env
 AI_OPENAI_KEY=sk-...
-AI_OPENAI_MODEL=gpt-4o-mini
+AI_OPENAI_MODEL=gpt-6-luna
 ```
 
 ```php
@@ -248,7 +248,7 @@ Turn on cost tracking and tell it what things actually cost you:
 // config/ai.php
 'pricing' => [
     'openai' => [
-        'gpt-4o-mini' => ['input' => 0.15, 'output' => 0.60], // USD per 1,000 tokens
+        'gpt-6-luna' => ['input' => 0.0001, 'output' => 0.0005], // USD per 1,000 tokens ($0.10 / $0.50 per million)
     ],
     'together' => [
         'image' => ['black-forest-labs/FLUX.1-schnell' => ['per_mp' => 0.0027]], // USD per megapixel

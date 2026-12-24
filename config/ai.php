@@ -22,19 +22,22 @@ return [
             'driver'  => 'openai',
             'api_key' => env('AI_OPENAI_KEY'),
             'url'     => env('AI_OPENAI_URL', 'https://api.openai.com/v1'),
-            'model'   => env('AI_OPENAI_MODEL', 'gpt-4o-mini'),
+            // gpt-4o-mini (the default until v2.23.0) is shut down by OpenAI
+            // on 2027-01-14; gpt-6-luna is OpenAI's named replacement (and
+            // cheaper). It is a reasoning model — the driver sends what such
+            // models accept (max_completion_tokens, no temperature).
+            'model'   => env('AI_OPENAI_MODEL', 'gpt-6-luna'),
+            // Reasoning models only (o-series, gpt-5+): none | low | medium |
+            // high | xhigh | max. null = the model's own default. 'low'
+            // makes chat replies faster and cheaper.
+            'reasoning_effort'     => env('AI_OPENAI_REASONING_EFFORT'),
+            // Reasoning tokens count toward the limit, so a small max_tokens
+            // could be spent on thinking alone. Reasoning models get at
+            // least this many (a ceiling, not a charge).
+            'reasoning_min_tokens' => (int) env('AI_OPENAI_REASONING_MIN_TOKENS', 8192),
             'timeout' => (int) env('AI_OPENAI_TIMEOUT', 60),
             'vision'  => true,
             'options' => ['temperature' => 0.7, 'max_tokens' => 2000],
-            // Defaults to dall-e-3 rather than the newer gpt-image-1/1.5 —
-            // dall-e-3 returns a lightweight hosted URL (valid 60 minutes),
-            // matching Together's generateImage() contract and keeping a
-            // stored chat message small. The GPT image models return only
-            // base64 (confirmed against OpenAI's own OpenAPI spec — no url
-            // option exists for them at all), which this driver still
-            // supports if you set this to one of them, just as a
-            // data:image/...;base64 string instead of a URL — meaningfully
-            // larger if you store the resulting chat message.
             // dall-e-3 (the default until v2.22.0) was removed from the API on
             // 2026-05-12, so every image request on that default failed.
             'image_model' => env('AI_OPENAI_IMAGE_MODEL', 'gpt-image-2'),
@@ -76,6 +79,10 @@ return [
             // Thinking text shown while streaming on newer models:
             // 'summarized' (readable, the old behavior) or 'omitted'.
             'think_display' => env('AI_ANTHROPIC_THINK_DISPLAY', 'summarized'),
+            // Prompt caching: repeated system prompts, tools and chat history
+            // are read from Anthropic's cache at ~10% of the input price.
+            // Off by default; worth turning on for chat and RAG.
+            'prompt_cache'  => filter_var(env('AI_ANTHROPIC_PROMPT_CACHE', false), FILTER_VALIDATE_BOOL),
             'options' => ['max_tokens' => 2000],
         ],
         'deepseek' => [
@@ -124,7 +131,9 @@ return [
             'driver'  => 'together',
             'api_key' => env('AI_TOGETHER_KEY'),
             'url'     => env('AI_TOGETHER_URL', 'https://api.together.xyz/v1'),
-            'model'   => env('AI_TOGETHER_MODEL', 'meta-llama/Llama-3.3-70B-Instruct-Turbo'),
+            // meta-llama/Llama-3.3-70B-Instruct-Turbo (the default until
+            // v2.23.0) was removed from Together's serverless API 2026-10-22.
+            'model'   => env('AI_TOGETHER_MODEL', 'Qwen/Qwen3.5-9B'),
             'timeout' => (int) env('AI_TOGETHER_TIMEOUT', 60),
             'vision'  => false,
             'options' => ['temperature' => 0.7, 'max_tokens' => 2000],
@@ -140,6 +149,9 @@ return [
             // only a positive credit balance on the Together account, not a
             // dedicated endpoint.
             'image_enabled' => (bool) env('AI_TOGETHER_IMAGE_ENABLED', false),
+            // Together's serverless API no longer offers image models (FLUX
+            // was removed 2026-08-19); this only works with a dedicated
+            // endpoint you set up there. For images use OpenAI or Gemini.
             'image_model'   => env('AI_TOGETHER_IMAGE_MODEL', 'black-forest-labs/FLUX.1-schnell'),
             'image_size'    => env('AI_TOGETHER_IMAGE_SIZE', '1024x1024'),
             'image_steps'   => (int) env('AI_TOGETHER_IMAGE_STEPS', 4),

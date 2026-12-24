@@ -232,6 +232,13 @@ class AnthropicDriver extends AbstractDriver
             $body['output_config'] = $outputConfig;
         }
 
+        // Prompt caching (opt-in): the API caches the repeated start of the
+        // request (system prompt, tools, earlier turns, RAG context) and
+        // bills those tokens at a fraction of the price on the next call.
+        if (!empty($this->config['prompt_cache'])) {
+            $body['cache_control'] = ['type' => 'ephemeral'];
+        }
+
         $this->log('Request', ['model' => $this->currentModel, 'messages_count' => count($formatted['messages'])]);
 
         try {
@@ -358,6 +365,7 @@ class AnthropicDriver extends AbstractDriver
         $fullContent = '';
         $inputTokens = 0;
         $outputTokens = 0;
+        $stopReason = null;
         /** @var array<int, array{type: string, text?: string, id?: ?string, name?: string, input?: string}> $blocks */
         $blocks = [];
 
@@ -370,6 +378,8 @@ class AnthropicDriver extends AbstractDriver
             ->withOptions(['stream' => true])
             ->post($url, $body);
 
+        $this->failIfStreamRejected($response);
+
         $stream = $response->toPsrResponse()->getBody();
         $buffer = '';
 
@@ -381,7 +391,7 @@ class AnthropicDriver extends AbstractDriver
         // into its content.
         $callbackAcceptsType = (new \ReflectionFunction(\Closure::fromCallable($callback)))->getNumberOfParameters() > 1;
 
-        $handleLine = function (string $line) use ($callback, $callbackAcceptsType, &$fullContent, &$inputTokens, &$outputTokens, &$blocks) {
+        $handleLine = function (string $line) use ($callback, $callbackAcceptsType, &$fullContent, &$inputTokens, &$outputTokens, &$blocks, &$stopReason) {
             $line = trim($line);
             if (!str_starts_with($line, 'data: ')) {
                 return;
@@ -433,6 +443,7 @@ class AnthropicDriver extends AbstractDriver
             }
             if ($type === 'message_delta') {
                 $outputTokens = $json['usage']['output_tokens'] ?? $outputTokens;
+                $stopReason   = $json['delta']['stop_reason'] ?? $stopReason;
             }
             if ($type === 'message_start') {
                 $inputTokens = $json['message']['usage']['input_tokens'] ?? 0;
@@ -479,7 +490,7 @@ class AnthropicDriver extends AbstractDriver
             completionTokens:    $outputTokens ?: $this->estimateTokens($fullContent),
             model:               $this->currentModel,
             provider:            'anthropic',
-            raw:                 [],
+            raw:                 $stopReason !== null ? ['stop_reason' => $stopReason] : [],
             toolCalls:           $toolCalls,
             rawAssistantMessage: $rawContentBlocks ?: null,
         );
@@ -507,22 +518,37 @@ class AnthropicDriver extends AbstractDriver
 
     public function health(): bool
     {
-        // Anthropic has no free health endpoint; attempt a minimal call
+        // GET /v1/models/{model} is free and checks both the key and that
+        // the configured model still exists. (This used to send a real,
+        // billed one-token message on every health check.)
         try {
-            $url = rtrim($this->config['url'], '/') . '/messages';
-            $response = Http::timeout(10)
-                ->withHeaders([
-                    'x-api-key'         => $this->config['api_key'],
-                    'anthropic-version' => $this->config['version'] ?? '2023-06-01',
-                    'content-type'      => 'application/json',
-                ])
-                ->post($url, [
+            $headers = [
+                'x-api-key'         => $this->config['api_key'],
+                'anthropic-version' => $this->config['version'] ?? '2023-06-01',
+            ];
+            $base = rtrim($this->config['url'], '/');
+
+            $response = Http::timeout(10)->withHeaders($headers)
+                ->get($base . '/models/' . rawurlencode((string) $this->currentModel));
+
+            if ($response->successful()) {
+                return true;
+            }
+
+            // A proxy/gateway set via AI_ANTHROPIC_URL may not serve the
+            // models endpoint at all: there, keep the old check (a one-token
+            // message) rather than reporting a working setup as down.
+            $isOfficialApi = str_contains($base, 'api.anthropic.com');
+            if ($isOfficialApi || !in_array($response->status(), [404, 405], true)) {
+                return false;
+            }
+
+            return Http::timeout(10)->withHeaders($headers + ['content-type' => 'application/json'])
+                ->post($base . '/messages', [
                     'model'      => $this->currentModel,
                     'max_tokens' => 1,
                     'messages'   => [['role' => 'user', 'content' => 'Hi']],
-                ]);
-
-            return $response->successful();
+                ])->successful();
         } catch (\Throwable) {
             return false;
         }

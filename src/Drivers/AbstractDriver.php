@@ -182,6 +182,27 @@ abstract class AbstractDriver implements AIProviderInterface
      * (\Throwable $e) block already re-wraps into this package's
      * ConnectionException — no new error handling needed for this.
      */
+    /**
+     * A streamed request is read chunk by chunk, so an error reply (bad
+     * key, no credit, unknown or retired model, rate limit) used to be
+     * parsed as an empty stream and returned as an empty answer with no
+     * error at all. Fail the same way chat() does instead, so callers and
+     * the chat UI can show what went wrong.
+     */
+    protected function failIfStreamRejected(\Illuminate\Http\Client\Response $response): void
+    {
+        if ($response->successful()) {
+            return;
+        }
+
+        throw new \EasyAI\LaravelAI\Exceptions\ProviderException(
+            "{$this->getProviderName()} error: {$response->status()} - " . mb_substr($response->body(), 0, 2000),
+            $this->getProviderName(),
+            ['status' => $response->status()],
+            $response->status()
+        );
+    }
+
     protected function withRetry(PendingRequest $request): PendingRequest
     {
         $times = $this->getRetryTimes();

@@ -1,0 +1,415 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Unsafe call to private method EasyAI\\LaravelAI\\Agent\\Tools\\WebSearchTool\:\:resolveProvider\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 1
+			path: src/Agent/Tools/WebSearchTool.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatAttachment\:\:\$extracted_text\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatAttachment\:\:\$mime_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatAttachment\:\:\$original_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatAttachment\:\:\$stored_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatAttachment\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatMessage\:\:\$rating\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatSession\:\:\$profile\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatSession\:\:\$project_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatSession\:\:\$provider\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatSession\:\:\$share_token\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatSession\:\:\$title\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Contracts\\AIResponseInterface\:\:\$content\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$mime_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$stored_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Anonymous function has an unused use \$sessionId\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Call to an undefined method EasyAI\\LaravelAI\\Contracts\\AIProviderInterface\:\:generateImage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isOwnedBy\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Call to an undefined static method EasyAI\\LaravelAI\\Facades\\AI\:\:rag\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Left side of \|\| is always false\.$#'
+			identifier: booleanOr.leftAlwaysFalse
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between '''' and '''' will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>messages" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Chat/Controllers/AIChatController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatSession\:\:\$provider\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/AnalyticsController.php
+
+		-
+			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Chat/Controllers/AnalyticsController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatAttachment\:\:\$chat_session_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Chat/Controllers/ChatAttachmentController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatAttachment\:\:\$mime_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/ChatAttachmentController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatAttachment\:\:\$original_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/ChatAttachmentController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatAttachment\:\:\$size\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/ChatAttachmentController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatAttachment\:\:\$stored_path\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Chat/Controllers/ChatAttachmentController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatAttachment\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/ChatAttachmentController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$stored_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/ChatAttachmentController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isOwnedBy\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/Chat/Controllers/ChatAttachmentController.php
+
+		-
+			message: '#^Call to an undefined static method EasyAI\\LaravelAI\\Facades\\AI\:\:rag\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: src/Chat/Controllers/ProjectController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ProjectFile\:\:\$mime_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/ProjectFileController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ProjectFile\:\:\$stored_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/ProjectFileController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ProjectFile\|Illuminate\\Database\\Eloquent\\Collection\<int, EasyAI\\LaravelAI\\Chat\\Models\\ProjectFile\>\:\:\$stored_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Controllers/ProjectFileController.php
+
+		-
+			message: '#^Call to an undefined static method EasyAI\\LaravelAI\\Facades\\AI\:\:rag\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 6
+			path: src/Chat/Controllers/ProjectFileController.php
+
+		-
+			message: '#^Parameter \#1 \$file of method EasyAI\\LaravelAI\\Chat\\Controllers\\ProjectFileController\:\:extractText\(\) expects EasyAI\\LaravelAI\\Chat\\Models\\ProjectFile, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Chat/Controllers/ProjectFileController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\AiAdmin\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: src/Chat/Controllers/SettingsController.php
+
+		-
+			message: '#^Class App\\Models\\User not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Chat/Controllers/SettingsController.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatSession\:\:\$guest_token\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Chat/Models/ChatSession.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\ChatSession\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Chat/Models/ChatSession.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$content\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Models/ChatSession.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$role\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Chat/Models/ChatSession.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: src/Chat/Models/ChatSession.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\Project\:\:\$guest_token\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Chat/Models/Project.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Chat\\Models\\Project\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: src/Chat/Models/Project.php
+
+		-
+			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Chat/Support/Export/PdfExporter.php
+
+		-
+			message: '#^Call to an undefined method PhpOffice\\PhpPresentation\\AbstractShape\:\:createParagraph\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Chat/Support/Export/PptxExporter.php
+
+		-
+			message: '#^Call to an undefined method PhpOffice\\PhpPresentation\\AbstractShape\:\:createTextRun\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: src/Chat/Support/Export/PptxExporter.php
+
+		-
+			message: '#^Call to an undefined method PhpOffice\\PhpPresentation\\AbstractShape\:\:getActiveParagraph\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Chat/Support/Export/PptxExporter.php
+
+		-
+			message: '#^Call to an undefined method PhpOffice\\PhpPresentation\\AbstractShape\:\:setWrap\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Chat/Support/Export/PptxExporter.php
+
+		-
+			message: '#^Method EasyAI\\LaravelAI\\Commerce\\Contracts\\OrderResolver\:\:findByNumberAndEmail\(\) has invalid return type EasyAI\\LaravelAI\\Commerce\\Contracts\\OrderArray\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Commerce/Contracts/OrderResolver.php
+
+		-
+			message: '#^Method EasyAI\\LaravelAI\\Commerce\\Contracts\\OrderResolver\:\:findForUser\(\) has invalid return type EasyAI\\LaravelAI\\Commerce\\Contracts\\OrderArray\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Commerce/Contracts/OrderResolver.php
+
+		-
+			message: '#^PHPDoc tag @return with type EasyAI\\LaravelAI\\Commerce\\Contracts\\OrderArray\|null is not subtype of native type array\|null\.$#'
+			identifier: return.phpDocType
+			count: 1
+			path: src/Commerce/Contracts/OrderResolver.php
+
+		-
+			message: '#^Class App\\Models\\User not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Console/MakeAdminCommand.php
+
+		-
+			message: '#^Call to an undefined method EasyAI\\LaravelAI\\Contracts\\AIResponseInterface\:\:getRawAssistantMessage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Drivers/AnthropicDriver.php
+
+		-
+			message: '#^Call to an undefined method EasyAI\\LaravelAI\\Contracts\\AIResponseInterface\:\:getRawAssistantMessage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Drivers/GeminiDriver.php
+
+		-
+			message: '#^Call to an undefined method EasyAI\\LaravelAI\\Contracts\\AIResponseInterface\:\:getRawAssistantMessage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Drivers/OllamaDriver.php
+
+		-
+			message: '#^Call to an undefined method EasyAI\\LaravelAI\\Contracts\\AIResponseInterface\:\:getRawAssistantMessage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Drivers/OpenAIDriver.php
+
+		-
+			message: '#^Call to an undefined static method EasyAI\\LaravelAI\\Facades\\AI\:\:rag\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/RAG/AutoIndexer.php
+
+		-
+			message: '#^Access to an undefined property EasyAI\\LaravelAI\\Contracts\\AIResponseInterface\:\:\$content\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/RAG/RAGManager.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<array\{content\: mixed, source\: mixed, score\: float\}\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: src/RAG/RAGManager.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between lowercase\-string&non\-falsy\-string and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/RAG/RAGManager.php
+
+		-
+			message: '#^Offset ''guest_token'' on array\{prompt_tokens\?\: int, completion_tokens\?\: int, image_count\?\: int, megapixels\?\: float\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Support/UsageLogger.php

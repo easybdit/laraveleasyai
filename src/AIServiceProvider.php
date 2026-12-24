@@ -42,6 +42,7 @@ class AIServiceProvider extends ServiceProvider
                 // README but never actually registered anywhere — it
                 // silently didn't exist as a real artisan command until now.
                 \EasyAI\LaravelAI\Console\RagIngestCommand::class,
+                \EasyAI\LaravelAI\Console\DoctorCommand::class,
             ]);
         }
     }
