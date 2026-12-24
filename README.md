@@ -1,16 +1,13 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/easybdit/laraveleasyai/main/art/banner.svg" width="100%" alt="LaravelAI Banner">
+  <img src="https://raw.githubusercontent.com/easybdit/laraveleasyai/main/art/banner.svg" width="100%" alt="Laravel Easy AI — one PHP API for ChatGPT, Claude, Gemini, Ollama, DeepSeek and Groq in Laravel">
 </p>
 
-<h1 align="center">LaravelAI</h1>
+<h1 align="center">Laravel Easy AI</h1>
 
 <p align="center">
   <strong>One interface, any AI.</strong><br>
-  Unified AI chat for Laravel — Ollama, OpenAI (ChatGPT), Anthropic (Claude), DeepSeek
-</p>
-
-<p align="center">
-  <sub>👨‍💻 Full Stack Laravel Vue Developer and DevOps Engineer</sub>
+  ChatGPT, Claude, Gemini, Ollama, DeepSeek, Groq and Together AI in your Laravel app —<br>
+  with a ready-made chat page, a RAG chatbot for your own documents, and tool calling.
 </p>
 
 <p align="center">
@@ -34,7 +31,8 @@
   <a href="#-agent-module--tool--function-calling">Agent &amp; Tools</a> •
   <a href="#-api-reference">API Reference</a> •
   <a href="#%EF%B8%8F-configuration">Configuration</a> •
-  <a href="#-troubleshooting">Troubleshooting</a>
+  <a href="#-troubleshooting">Troubleshooting</a> •
+  <a href="#-faq">FAQ</a>
 </p>
 
 <p align="center">
@@ -47,11 +45,15 @@
   <sub>🔌 Not a Laravel site? The same chat, self-hosted on <strong>WordPress</strong>: <a href="https://wordpress.org/plugins/easyit-ai-chat/">EasyIT AI Chat plugin</a> — free, no Pro tier.</sub>
 </p>
 
+**Laravel Easy AI** (`easybdit/laraveleasyai`) is a free, open-source (MIT) Laravel package for adding AI to a PHP app. You write one line of code, and it works with **OpenAI (ChatGPT), Anthropic (Claude), Google Gemini, Ollama (free, on your own server), DeepSeek, Groq, Together AI**, or any OpenAI-compatible API. Switching provider means changing one word, not rewriting code.
+
+Install it and you get a working **AI chat page at `/ai-chat`**, a **knowledge-base chatbot** that answers from your own documents (RAG), **AI agents with tool calling**, **structured JSON output**, streaming, usage and cost tracking, and an admin settings page — no frontend build, no separate vector database.
+
 ---
 
-## Why LaravelAI?
+## Why Laravel Easy AI?
 
-Building AI features in Laravel normally means separate SDKs, different formats, and custom error handling for every provider. **LaravelAI eliminates all of that.**
+Building AI features in Laravel normally means separate SDKs, different formats, and custom error handling for every provider. **Laravel Easy AI removes all of that.**
 
 ```php
 // Same code. Any provider. Just change the name.
@@ -59,6 +61,8 @@ $response = AI::provider('ollama')->chat($messages);    // Self-hosted, free
 $response = AI::provider('openai')->chat($messages);    // ChatGPT
 $response = AI::provider('anthropic')->chat($messages); // Claude
 $response = AI::provider('deepseek')->chat($messages);  // DeepSeek
+$response = AI::provider('gemini')->chat($messages);    // Google Gemini
+$response = AI::provider('groq')->chat($messages);      // Groq (very fast)
 ```
 
 Built on **Laravel's driver pattern** — same architecture as Mail, Cache, and Queue.
@@ -68,7 +72,7 @@ Built on **Laravel's driver pattern** — same architecture as Mail, Cache, and 
 - **8 providers, one interface** — Ollama (free, self-hosted), OpenAI, Anthropic, DeepSeek, Groq, Gemini, Together AI, and any custom OpenAI-compatible endpoint. Switch providers by changing one string, never your calling code.
 - **A ready-made chat UI** — `/ai-chat` is live the moment you install it. No frontend to build.
 - **RAG built in** — ingestion, search, and a pluggable vector store (`pgvector` included), no separate vector-database service to stand up first.
-- **Tool-calling and structured output**, working the same way across every provider above — including Anthropic, which has no native JSON mode, handled transparently via a forced tool call under the hood.
+- **Tool-calling and structured output**, working the same way across every provider above — the package picks each provider's own method (native JSON schema where the model has it), so your code never changes.
 - **Response caching and automatic retry with backoff**, both opt-in, one `.env` flag each.
 - **Conversation export** to PDF, Word, and PowerPoint, built in.
 - **PHP 8.1+, Laravel 10–13** — and free to try right now: point `AI_PROVIDER=ollama` at a local model, no API key needed.
@@ -1169,7 +1173,7 @@ $response->getStructuredData(); // ['city' => 'Paris', 'temp_c' => 22]
 $response->hasStructuredData(); // true
 ```
 
-Works the same way on **OpenAI, Gemini, Ollama** (plus DeepSeek/Groq/Together/Custom, inherited from the OpenAI driver), and on **Anthropic** too — which has no native JSON mode, so this package builds it there as a forced tool call under the hood, transparently. `getStructuredData()` is `null` for a normal response (never invented from content that merely *looks* like JSON), and `getContent()` still has the raw text either way if a response fails to decode. One real caveat, honestly documented rather than silently broken: on Anthropic specifically, `->format()` isn't supported together with `->stream()` — it throws rather than returning empty content, since the forced-tool-call mechanism that provider needs isn't decodable from a token stream.
+Works the same way on **OpenAI, Gemini, Ollama** (plus DeepSeek/Groq/Together/Custom, inherited from the OpenAI driver), and on **Anthropic** too — native structured output on Claude Opus 5.5, Sonnet 5.5 and Fable, and a forced tool call under the hood on older Claude models, chosen automatically. `getStructuredData()` is `null` for a normal response (never invented from content that merely *looks* like JSON), and `getContent()` still has the raw text either way if a response fails to decode. One real caveat, honestly documented rather than silently broken: on Anthropic specifically, `->format()` isn't supported together with `->stream()` — it throws rather than returning empty content, since the forced-tool-call mechanism that provider needs isn't decodable from a token stream.
 
 ### Embeddings
 
@@ -1468,7 +1472,7 @@ This is common in SPA setups (Vue/React front ends living inside a Laravel app) 
 
 **Symptom:** the sidebar's identity line (bottom of the sidebar) shows a yellow dot and "Guest session," chat history isn't tied to your account, and `/ai-chat/settings` refuses you with a 403 even as an admin — all while you're genuinely signed in elsewhere in the same app.
 
-**Cause:** `/ai-chat` is a normal server-rendered page. LaravelAI figures out who's chatting by calling `$request->user()` — Laravel's standard session-based check. That's correct for classic apps, but it resolves to nobody for a real and common architecture: a Vue/React SPA whose API auth is a **Bearer token kept in the SPA's own JS state** (`localStorage`, a Pinia/Redux store, Sanctum/Passport personal access tokens) rather than a Laravel session. A plain browser navigation to `/ai-chat` never attaches that token — nothing about a full-page `<a href>` visit runs your SPA's axios interceptor — so the request is genuinely anonymous as far as Laravel is concerned, no matter how logged-in you are in the SPA itself. Confirmed live on exactly this setup: every `/ai-chat` session showed `user_id = NULL` the whole time the user was signed in.
+**Cause:** `/ai-chat` is a normal server-rendered page. The package figures out who's chatting by calling `$request->user()` — Laravel's standard session-based check. That's correct for classic apps, but it resolves to nobody for a real and common architecture: a Vue/React SPA whose API auth is a **Bearer token kept in the SPA's own JS state** (`localStorage`, a Pinia/Redux store, Sanctum/Passport personal access tokens) rather than a Laravel session. A plain browser navigation to `/ai-chat` never attaches that token — nothing about a full-page `<a href>` visit runs your SPA's axios interceptor — so the request is genuinely anonymous as far as Laravel is concerned, no matter how logged-in you are in the SPA itself. Confirmed live on exactly this setup: every `/ai-chat` session showed `user_id = NULL` the whole time the user was signed in.
 
 Two ways to fix it, pick whichever fits your app:
 
@@ -1608,6 +1612,31 @@ Either way, the sidebar's identity line will pick up the resolved identity autom
     <td>👥 FB Group</td><td><a href="https://www.facebook.com/groups/eitbd">EITBD</a></td>
   </tr>
 </table>
+
+---
+
+## ❓ FAQ
+
+**How do I use ChatGPT (OpenAI) in Laravel?**
+`composer require easybdit/laraveleasyai`, run `php artisan laravelai:install`, pick OpenAI and paste your key. Then `ai('Your question')` or `AI::provider('openai')->chat($messages)`.
+
+**Can I use Claude, Gemini or DeepSeek instead?**
+Yes — same code, change the provider name: `AI::provider('anthropic')`, `AI::provider('gemini')`, `AI::provider('deepseek')`. Groq, Together AI and any OpenAI-compatible endpoint work the same way.
+
+**Can I try it without paying or an API key?**
+Yes. Choose Ollama in the installer and run a model on your own machine or server. No key, no per-message cost.
+
+**Does it include a chat UI, or only an API?**
+Both. `/ai-chat` is a full chat page (streaming, history, file uploads, export to PDF/Word/Excel/PowerPoint), plus an embeddable floating widget for any page.
+
+**Can the chatbot answer from my own documents?**
+Yes — built-in RAG. Upload files to a Project or call `AI::rag()->ingest(...)`. It works on your existing SQL database; `pgvector` is optional.
+
+**Which Laravel and PHP versions are supported?**
+Laravel 10, 11, 12 and 13 on PHP 8.1 or newer.
+
+**Is it free for commercial use?**
+Yes, MIT license.
 
 ---
 
