@@ -29,6 +29,8 @@ Nothing changes for an install on an older Claude model — the driver now reads
 
 Not changed yet (still served, but the providers have announced shutdowns): OpenAI `gpt-4o-mini` (2027-01-14), `tts-1` (2027-01-06), `whisper-1` (2027-02-26), `gpt-image-2` (2027-02-10). Together's defaults (`meta-llama/Llama-3.3-70B-Instruct-Turbo`, `FLUX.1-schnell`) were removed from serverless and need a replacement chosen; set `AI_TOGETHER_MODEL` / `AI_TOGETHER_IMAGE_MODEL` for now.
 
+**Guzzle requirement restored, Guzzle 8 allowed.** v2.21.1 removed `guzzlehttp/guzzle: ^7.5` because it blocked apps on Guzzle 8. But on Laravel 9/10, `illuminate/http` only *suggests* Guzzle, so an app without it got `Class "GuzzleHttp\Psr7\Response" not found` on every HTTP call (the PHP 8.1 / Laravel 10 CI leg has failed this way since v2.21.1). Now `^7.2 || ^8.0`: Laravel 9/10 get Guzzle 7, Laravel 11–13 keep whichever of 7 or 8 they already use.
+
 14 new tests (`AnthropicModernModelsTest`, plus a default-image-model test); each newer-model rule also has an older-model test proving the old request is unchanged.
 
 Minor release (new optional settings, backward-compatible): v2.22.0.
