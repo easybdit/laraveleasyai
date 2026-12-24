@@ -19,6 +19,7 @@
 </p>
 
 <p align="center">
+  <a href="#how-it-works">How it works</a> •
   <a href="#-quick-start">Quick Start</a> •
   <a href="#-built-in-chat-ui">Chat UI</a> •
   <a href="#-projects--knowledge-bases">Projects</a> •
@@ -49,6 +50,19 @@
 
 Install it and you get a working **AI chat page at `/ai-chat`**, a **knowledge-base chatbot** that answers from your own documents (RAG), **AI agents with tool calling**, **structured JSON output**, streaming, usage and cost tracking, and an admin settings page — no frontend build, no separate vector database.
 
+## How it works
+
+<p align="center"><img src="https://raw.githubusercontent.com/easybdit/laraveleasyai/main/art/flow.svg" alt="How Laravel Easy AI works: your app calls ai() or AI::chat(), the package adds retry, cache and your documents, sends it to ChatGPT, Claude, Gemini, Ollama, DeepSeek or Groq, and returns the same reply shape for every AI" width="100%"></p>
+
+1. **Your app** asks a question — `ai('...')`, `AI::chat($messages)`, or a visitor types in the ready-made `/ai-chat` page.
+2. **Laravel Easy AI** adds retry and caching (plus rate limits on the chat page), and — if you use RAG — the matching parts of your own documents.
+3. It sends the request to **the AI you chose** in `.env` — ChatGPT, Claude, Gemini, Ollama, DeepSeek, Groq, Together AI or any OpenAI-compatible API.
+4. **The model answers** — as text, as a live stream, or by calling one of your PHP tools (the package runs the tool and asks again).
+5. You get back **one reply shape**, whichever AI answered, with token usage and cost logged.
+6. **Back in your app**, show it, save it, or read it as JSON with `getStructuredData()`.
+
+New here? Jump to the [installation](#-installation) or the step-by-step [Tutorial](TUTORIAL.md).
+
 ---
 
 ## Why Laravel Easy AI?
@@ -74,6 +88,7 @@ Built on **Laravel's driver pattern** — same architecture as Mail, Cache, and 
 - **RAG built in** — ingestion, search, and a pluggable vector store (`pgvector` included), no separate vector-database service to stand up first.
 - **Tool-calling and structured output**, working the same way across every provider above — the package picks each provider's own method (native JSON schema where the model has it), so your code never changes.
 - **Response caching and automatic retry with backoff**, both opt-in, one `.env` flag each.
+- **`php artisan laravelai:doctor`** — one command checks your keys, models and setup, and warns before a provider shuts a model down.
 - **Conversation export** to PDF, Word, and PowerPoint, built in.
 - **PHP 8.1+, Laravel 10–13** — and free to try right now: point `AI_PROVIDER=ollama` at a local model, no API key needed.
 
@@ -126,7 +141,13 @@ php artisan laravelai:install
 
 It asks before overwriting anything that already exists, and never clobbers an `.env` value you've already set — safe to run again later if you just want to add a second provider's key.
 
-**Step 3:** Visit `/ai-chat` in your browser ✅
+**Step 3:** Check the setup — it tests your key, the model and the database, and says how to fix anything wrong:
+
+```bash
+php artisan laravelai:doctor
+```
+
+**Step 4:** Visit `/ai-chat` in your browser ✅
 
 <details>
 <summary>Prefer doing it manually, or scripting the install for CI? (click to expand)</summary>
@@ -787,8 +808,18 @@ AI::provider('ollama')->think(false)->chat($messages);
 
 ```env
 AI_OPENAI_KEY=sk-your-api-key
-AI_OPENAI_MODEL=gpt-4o-mini
+AI_OPENAI_MODEL=gpt-6-luna
 ```
+
+**Reasoning models (v2.23.0+).** OpenAI's o-series and GPT-5 / GPT-6 models think before they answer and reject some older request fields. The driver handles it for you: it sends `max_completion_tokens` instead of `max_tokens` (at least `AI_OPENAI_REASONING_MIN_TOKENS`, default 8192, because thinking counts toward it), leaves out `temperature`, and on `gpt-6-luna` uses `reasoning_effort: none` when tools are attached (OpenAI only allows tool calls there that way). Older models like `gpt-4o-mini` get the same request as before.
+
+```env
+# none | low | medium | high | xhigh | max — empty = the model's default.
+# low = faster, cheaper chat replies.
+AI_OPENAI_REASONING_EFFORT=low
+```
+
+> **OpenAI shutdown dates** (from OpenAI's deprecation page): `gpt-4o-mini`, `gpt-4o`, `gpt-4.1`, `gpt-4.1-mini` on **2027-01-14** (use `gpt-6-luna`), `tts-1` / `tts-1-hd` / `gpt-4o-mini-tts` on **2027-01-06** (OpenAI has not named a replacement for `/v1/audio/speech` yet), `gpt-image-2` on 2027-02-10, `whisper-1` on 2027-02-26. `php artisan laravelai:doctor` warns about any of these in your setup.
 
 **Image generation** (DALL·E / GPT image models):
 
@@ -847,6 +878,12 @@ AI_ANTHROPIC_EFFORT=low
 AI_ANTHROPIC_THINK_DISPLAY=summarized
 ```
 
+**Prompt caching (v2.23.0+, off by default).** Chat history, system prompts and RAG context are sent again on every turn. With caching on, Anthropic reads the repeated part from its cache at about a tenth of the input price:
+
+```env
+AI_ANTHROPIC_PROMPT_CACHE=true
+```
+
 > **Upgrading with a published `config/ai.php`?** Your copy keeps its old model name. `claude-sonnet-4-20250514` was retired on 2026-06-15, so set `AI_ANTHROPIC_MODEL=claude-sonnet-5-5` (or edit the file). A retired model now fails with a message that says this.
 
 ### DeepSeek
@@ -896,9 +933,11 @@ Wires the same way into the chat UI's `/image`/`/img` command as OpenAI's and To
 
 ```env
 AI_TOGETHER_KEY=your-api-key
-AI_TOGETHER_MODEL=meta-llama/Llama-3.3-70B-Instruct-Turbo
+AI_TOGETHER_MODEL=Qwen/Qwen3.5-9B
 
-# Optional: FLUX image generation via "/image a red fox in snow" in chat
+# Optional: FLUX image generation via "/image a red fox in snow" in chat.
+# Together's serverless API no longer offers image models — this needs a
+# dedicated endpoint on your Together account. Otherwise use OpenAI or Gemini.
 AI_TOGETHER_IMAGE_ENABLED=true
 ```
 
@@ -1142,14 +1181,15 @@ $tokens = AI::estimateTokens($messagesArray);
 // config/ai.php
 'pricing' => [
     'openai' => [
-        'gpt-4o-mini' => ['input' => 0.15, 'output' => 0.60],
+        // USD per 1,000 tokens: $0.10 / $0.50 per million = 0.0001 / 0.0005 per thousand
+        'gpt-6-luna' => ['input' => 0.0001, 'output' => 0.0005],
     ],
 ],
 ```
 
 ```php
-$response = AI::provider('openai')->model('gpt-4o-mini')->chat($messages);
-$response->getEstimatedCost(); // 0.0007 (float, USD) — or null if that exact provider/model pair has no configured rate
+$response = AI::provider('openai')->model('gpt-6-luna')->chat($messages);
+$response->getEstimatedCost(); // e.g. 0.00004 for 100 input + 60 output tokens — or null if no rate is configured
 ```
 
 Want that cost persisted and totaled up somewhere, instead of read off one response at a time? See [Usage & Cost Tracking](#-usage--cost-tracking) — same `pricing` config, plus a dashboard.
@@ -1210,6 +1250,16 @@ try {
 } catch (ProviderException $e) {
     Log::error("Provider [{$e->getProvider()}]: " . $e->getMessage());
 }
+```
+
+Streaming (`->stream()`) throws the same `ProviderException` when the provider rejects the request — a wrong key, no credit, an unknown model (since v2.23.0; before, it returned an empty reply with no error). The `/ai-chat` page shows these as a friendly error message.
+
+**Why did the model stop?** Every response tells you:
+
+```php
+$response->getStopReason(); // 'end_turn', 'stop', 'max_tokens', 'length', 'tool_use', 'refusal', ... (provider's own word)
+$response->wasRefused();    // true if the AI declined to answer (safety/policy) — show the user a message
+$response->wasTruncated();  // true if it hit the token limit — raise max_tokens
 ```
 
 ---
@@ -1328,7 +1378,7 @@ AI_OLLAMA_TIMEOUT=120
 
 # OpenAI
 AI_OPENAI_KEY=sk-proj-xxxx
-AI_OPENAI_MODEL=gpt-4o-mini
+AI_OPENAI_MODEL=gpt-6-luna
 
 # Anthropic (Claude)
 AI_ANTHROPIC_KEY=sk-ant-xxxx
@@ -1424,6 +1474,8 @@ Uses `Http::fake()` — no real API calls needed. CI runs the full suite against
 ---
 
 ## 🩹 Troubleshooting
+
+**First step for any problem:** run `php artisan laravelai:doctor`. It checks PHP, Guzzle, the database tables, every provider you set up (key, reachable, model still served) and tells you what to change. Add `--offline` to skip the network checks; it exits with code 1 when something is broken, so you can also run it in a deploy script.
 
 Real problems, found and fixed on real installs — kept here with the actual example so the fix makes sense.
 
@@ -1589,7 +1641,8 @@ Either way, the sidebar's identity line will pick up the resolved identity autom
 
 - ⭐ **Star** this repo on GitHub
 - 🐛 **Report bugs** via [Issues](https://github.com/easybdit/laraveleasyai/issues)
-- 🔀 **Submit a PR** — contributions welcome
+- 🔀 **Submit a PR** — contributions welcome, see [CONTRIBUTING.md](CONTRIBUTING.md)
+- 🔒 **Found a security problem?** Report it privately — see [SECURITY.md](SECURITY.md)
 - 📢 **Share** with your developer friends
 
 ---

@@ -279,3 +279,24 @@ jobs:
             echo "::error::$(tail -n 5 /tmp/phpunit-output.txt | tr '\n' ' ')"
           fi
           exit $EXIT_CODE
+  static-analysis:
+    name: Static analysis (PHPStan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      # Larastan is installed only in this job, so it never constrains the
+      # Laravel 10–13 test matrix above.
+      - name: Install dependencies
+        run: |
+          composer require --dev "larastan/larastan:^3.0" --no-update
+          composer update --no-interaction --prefer-dist
+
+      - name: Run PHPStan
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G

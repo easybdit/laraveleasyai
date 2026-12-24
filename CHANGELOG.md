@@ -1,15 +1,45 @@
 # Changelog
 
-## Unreleased
+## v2.23.0 — 2026-12-24
+
+Everything here is either a fix for something that was already failing, or opt-in. Upgrading changes nothing else.
+
+### 🐛 Fixes
+
+- **Streaming errors are real errors now.** When a provider rejected a streamed request (wrong key, no credit, unknown or retired model, rate limit), every driver returned an *empty reply with no error*, so the chat page showed a blank answer. `->stream()` now throws the same `ProviderException` as `->chat()`, and `/ai-chat` shows the reason. Affects all 9 drivers.
+- **OpenAI reasoning models work** (o-series, GPT-5, GPT-6): `max_completion_tokens` instead of the rejected `max_tokens` (with a floor of `AI_OPENAI_REASONING_MIN_TOKENS`, default 8192, since thinking counts toward it), no `temperature`, and `reasoning_effort: none` with tools on `gpt-6-luna` (the only way OpenAI allows tool calls there). Other OpenAI models and the OpenAI-compatible providers (DeepSeek, Groq, Together, Custom) get exactly the old request. New optional `AI_OPENAI_REASONING_EFFORT`.
+- **Anthropic `health()` no longer sends a billed message** — it uses the free `GET /v1/models/{model}`, which also checks the model exists. Proxies without that endpoint still get the old check.
+- **Cost examples in the docs were 1,000× too high.** The README, Setup Guide and Tutorial showed per-*million* prices where the code reads per-*thousand* (`config/ai.php`'s own example was right). If you copied them, divide your `ai.pricing` values by 1,000.
+
+### ✨ New (opt-in)
+
+- **`php artisan laravelai:doctor`** — checks PHP, Guzzle, the database tables and every provider you set up (key present, provider reachable, model not shut down), and says what to change. `--offline` skips network calls; exit code 1 on problems, for deploy scripts.
+- **`$response->getStopReason()`, `wasRefused()`, `wasTruncated()`** — know when the AI declined to answer or ran out of tokens, on every provider.
+- **Anthropic prompt caching**: `AI_ANTHROPIC_PROMPT_CACHE=true` — repeated history, system prompt and RAG context billed at about a tenth of the input price.
+- **`ModelLifecycle`** — the published shutdown dates of provider models, used by the doctor and kept up to date in each release.
+
+### 🔄 Default models (only installs on the packaged default)
+
+| Provider | Old default | Why | New default |
+|---|---|---|---|
+| OpenAI chat | `gpt-4o-mini` | OpenAI shuts it down 2027-01-14 | `gpt-6-luna` (OpenAI's replacement; $0.10 / $0.50 per million tokens) |
+| Together chat | `meta-llama/Llama-3.3-70B-Instruct-Turbo` | removed from serverless 2026-10-22 | `Qwen/Qwen3.5-9B` |
+
+Not changed, because no safe replacement is confirmed yet: `tts-1` (OpenAI ends it 2027-01-06 and has not named a `/v1/audio/speech` replacement), `whisper-1` (2027-02-26), `gpt-image-2` (2027-02-10), Together image models (Together's serverless API no longer offers any). The doctor warns about each.
+
+### 📝 Docs and project
 
 ### 📝 Docs: clearer README and package description
 
 - README opens with a plain one-paragraph summary of what the package is and does, lists all providers (Gemini, Groq, Together AI were missing from the headline), and uses the name **Laravel Easy AI** to match the package name (`easybdit/laraveleasyai`) and stand apart from other Laravel AI packages in search.
+- New **How it works** section near the top: a flowchart (`art/flow.svg`, same style as EasyBkash) plus the same six steps in text, so search engines and screen readers get it too.
 - New **FAQ** section with the questions people search for (ChatGPT/Claude/Gemini in Laravel, free use with Ollama, chat UI, RAG, versions, license).
 - Two sentences that still said Anthropic has no native JSON mode now describe v2.22.0's behavior.
 - `composer.json`: the Packagist description names every provider and the main features; keywords tidied (added `laravel-ai`, `laravel-chatgpt`, `together-ai`, `structured-output`, `embeddings`, `ai-assistant`; removed vague `projects`, `caching`, `postgres`, `machine-learning`).
-
-No code change.
+- New **How it works** steps, **Troubleshooting** starts with the doctor, error-handling and stop-reason docs, OpenAI reasoning and shutdown dates, Anthropic prompt caching.
+- Added `SECURITY.md` (private reporting), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue forms and a pull request template.
+- `.gitattributes`: tests, artwork and CI files are no longer downloaded into your `vendor/`. Removed two stale files (`README_backup.md`, `v1.1.0-guide.txt`). `composer.json` no longer carries a `version` field (Packagist reads the git tag).
+- CI: new **PHPStan (Larastan, level 5)** job; existing findings recorded in `phpstan-baseline.neon` (reviewed — no real bugs among them), so new code is checked from now on.
 
 ## v2.22.0 — 2026-12-24
 

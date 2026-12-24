@@ -223,6 +223,8 @@ class GeminiDriver extends AbstractDriver
             ->withOptions(['stream' => true])
             ->post($url, $body);
 
+        $this->failIfStreamRejected($response);
+
         $stream = $response->toPsrResponse()->getBody();
         $buffer = '';
 

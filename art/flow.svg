@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="440" viewBox="0 0 1100 440" role="img" aria-labelledby="t d">
+  <title id="t">How Laravel Easy AI works</title>
+  <desc id="d">Your Laravel app calls ai() or AI::chat(), or a user types in the /ai-chat page. Laravel Easy AI adds retry, caching and your documents (RAG), sends the request to the provider you picked (OpenAI ChatGPT, Claude, Gemini, Ollama, DeepSeek, Groq or Together AI), the model answers or calls your tools, and you get back the same response object whichever AI answered, with usage and cost logged.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#374151"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="440" rx="20" fill="#f9fafb" stroke="#e5e7eb"/>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" fill="#111827" text-anchor="middle">
+    <text x="550" y="40" font-size="24" font-weight="700">How it works</text>
+
+    <rect x="40" y="80" width="250" height="110" rx="14" fill="#fde68a"/>
+    <text x="165" y="115" font-size="20" font-weight="700">1. Your app</text>
+    <text x="165" y="143" font-size="16">ai('…') · AI::chat()</text>
+    <text x="165" y="167" font-size="16">or the /ai-chat page</text>
+
+    <rect x="425" y="80" width="250" height="110" rx="14" fill="#c7d2fe"/>
+    <text x="550" y="115" font-size="20" font-weight="700">2. Laravel Easy AI</text>
+    <text x="550" y="143" font-size="16">retry · cache · limits</text>
+    <text x="550" y="167" font-size="16">+ your documents (RAG)</text>
+
+    <rect x="810" y="80" width="250" height="110" rx="14" fill="#fbcfe8"/>
+    <text x="935" y="115" font-size="20" font-weight="700">3. Your chosen AI</text>
+    <text x="935" y="143" font-size="15">ChatGPT · Claude · Gemini</text>
+    <text x="935" y="167" font-size="15">Ollama · DeepSeek · Groq · …</text>
+
+    <rect x="810" y="270" width="250" height="110" rx="14" fill="#bfdbfe"/>
+    <text x="935" y="305" font-size="20" font-weight="700">4. The model answers</text>
+    <text x="935" y="333" font-size="16">text, a live stream,</text>
+    <text x="935" y="357" font-size="16">or a call to your tools</text>
+
+    <rect x="425" y="270" width="250" height="110" rx="14" fill="#d1fae5" stroke="#10b981" stroke-width="2"/>
+    <text x="550" y="305" font-size="20" font-weight="700">5. One reply shape</text>
+    <text x="550" y="333" font-size="16">same for every AI</text>
+    <text x="550" y="357" font-size="16">usage &amp; cost logged</text>
+
+    <rect x="40" y="270" width="250" height="110" rx="14" fill="#fde68a"/>
+    <text x="165" y="305" font-size="20" font-weight="700">6. Back in your app</text>
+    <text x="165" y="333" font-size="16">show it, save it,</text>
+    <text x="165" y="357" font-size="16">or read it as JSON</text>
+  </g>
+  <g stroke="#374151" stroke-width="3" fill="none" marker-end="url(#a)">
+    <path d="M292 135 H423"/>
+    <path d="M677 135 H808"/>
+    <path d="M935 192 V268"/>
+    <path d="M808 325 H677"/>
+    <path d="M423 325 H292"/>
+  </g>
+  <path d="M1062 325 C1090 325 1090 135 1062 135" stroke="#9ca3af" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#a)"/>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280" text-anchor="middle">
+    <text x="1000" y="226">tool call?</text>
+    <text x="1000" y="244">run it, ask again</text>
+  </g>
+  <text x="550" y="418" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#6b7280">Change the AI by changing one word: AI::provider('openai') → AI::provider('anthropic'). Your code stays the same.</text>
+</svg>

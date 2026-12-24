@@ -46,7 +46,7 @@ AI_OLLAMA_MODEL=qwen2:1.5b
 
 ```env
 AI_OPENAI_KEY=sk-...
-AI_OPENAI_MODEL=gpt-4o-mini
+AI_OPENAI_MODEL=gpt-6-luna
 ```
 
 ```env
@@ -336,7 +336,7 @@ Identical requests (same provider, model, messages, temperature, max tokens, sys
 // config/ai.php — empty by default; fill in your own current rate from your provider's pricing page
 'pricing' => [
     'openai' => [
-        'gpt-4o-mini' => ['input' => 0.15, 'output' => 0.60], // USD per 1,000 tokens
+        'gpt-6-luna' => ['input' => 0.0001, 'output' => 0.0005], // USD per 1,000 tokens ($0.10 / $0.50 per million)
         'image' => ['dall-e-3' => 0.04],                       // flat USD per image
     ],
     'together' => [

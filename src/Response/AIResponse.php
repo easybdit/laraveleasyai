@@ -56,6 +56,7 @@ class AIResponse implements AIResponseInterface
             'provider'         => $this->provider,
             'toolCalls'        => $this->toolCalls,
             'structured'       => $this->structured,
+            'stopReason'       => $this->getStopReason(),
             default            => null,
         };
     }
@@ -99,6 +100,51 @@ class AIResponse implements AIResponseInterface
 
         return ($this->promptTokens / 1000 * $rate['input'])
             + ($this->completionTokens / 1000 * $rate['output']);
+    }
+
+    /**
+     * Why the model stopped, in the provider's own words: e.g. 'end_turn',
+     * 'max_tokens', 'tool_use', 'refusal' (Anthropic), 'stop', 'length',
+     * 'tool_calls', 'content_filter' (OpenAI and compatible), 'STOP',
+     * 'MAX_TOKENS', 'SAFETY' (Gemini), 'stop', 'length' (Ollama).
+     * Null when the provider didn't say (or for some streamed replies).
+     */
+    public function getStopReason(): ?string
+    {
+        $raw = $this->raw;
+
+        $reason = $raw['stop_reason']
+            ?? $raw['choices'][0]['finish_reason']
+            ?? $raw['candidates'][0]['finishReason']
+            ?? $raw['done_reason']
+            ?? null;
+
+        return is_string($reason) ? $reason : null;
+    }
+
+    /**
+     * True when the provider declined to answer (a safety/policy refusal),
+     * so the app can tell the user instead of showing an empty reply.
+     */
+    public function wasRefused(): bool
+    {
+        $raw = $this->raw;
+
+        if (!empty($raw['choices'][0]['message']['refusal']) || !empty($raw['promptFeedback']['blockReason'])) {
+            return true;
+        }
+
+        return in_array($this->getStopReason(), [
+            'refusal',                                                   // Anthropic
+            'content_filter',                                            // OpenAI and compatible
+            'SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII', 'RECITATION', // Gemini
+        ], true);
+    }
+
+    /** True when the reply was cut off by the token limit. */
+    public function wasTruncated(): bool
+    {
+        return in_array($this->getStopReason(), ['max_tokens', 'length', 'MAX_TOKENS'], true);
     }
 
     public function getRawAssistantMessage(): mixed

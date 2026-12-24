@@ -1,6 +1,5 @@
 {
     "name": "easybdit/laraveleasyai",
-    "version": "2.22.0",
     "description": "Laravel AI package: one API for ChatGPT (OpenAI), Claude, Gemini, Ollama, DeepSeek, Groq and Together AI, with a ready chat UI, RAG chatbot and tool calling.",
     "keywords": [
         "laravel", "laravel-ai", "laravel-package", "laravel-chatgpt", "ai", "llm",

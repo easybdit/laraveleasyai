@@ -1,0 +1,11 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    paths:
+        - src
+    tmpDir: .phpstan.cache
+    # Optional packages (PDF/Office export, PDF parsing) are only used when installed.
+    reportUnmatchedIgnoredErrors: false

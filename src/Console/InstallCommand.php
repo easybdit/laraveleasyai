@@ -152,7 +152,7 @@ class InstallCommand extends Command
 
             case 'openai':
                 $envPairs['AI_OPENAI_KEY']   = (string) $this->secret('Your OpenAI API key');
-                $envPairs['AI_OPENAI_MODEL'] = $this->ask('OpenAI model', 'gpt-4o-mini');
+                $envPairs['AI_OPENAI_MODEL'] = $this->ask('OpenAI model', 'gpt-6-luna');
                 break;
 
             case 'anthropic':

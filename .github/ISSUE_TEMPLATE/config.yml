@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Report a security problem
+    url: https://github.com/easybdit/laraveleasyai/security/advisories/new
+    about: Please report security problems privately, not as an issue.
+  - name: 💬 Ask a question (Facebook group)
+    url: https://www.facebook.com/groups/eitbd
+    about: Questions and help from the community.

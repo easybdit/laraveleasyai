@@ -19,6 +19,29 @@ class OpenAIDriver extends AbstractDriver
         return 'openai';
     }
 
+    /**
+     * OpenAI reasoning models (o-series, gpt-5 and later) changed the Chat
+     * Completions request: max_tokens is rejected (max_completion_tokens
+     * instead, and it also counts the hidden reasoning tokens), and a
+     * custom temperature/top_p is rejected. Only the real 'openai'
+     * provider is checked — DeepSeek/Groq/Together/Custom reuse this
+     * driver against their own APIs, whose rules are their own.
+     */
+    protected function isReasoningModel(): bool
+    {
+        if ($this->getProviderName() !== 'openai') {
+            return false;
+        }
+
+        $model = strtolower((string) $this->currentModel);
+
+        if (preg_match('/^o\d+(?:-|$)/', $model)) {
+            return true;
+        }
+
+        return preg_match('/^gpt-(\d+)/', $model, $m) === 1 && (int) $m[1] >= 5;
+    }
+
     protected function doChat(array $messages): AIResponseInterface
     {
         $messages = $this->prependSystemPrompt($messages);
@@ -34,7 +57,26 @@ class OpenAIDriver extends AbstractDriver
             'stream'      => $isStream,
         ];
 
-        if ($maxTokens = $this->getMaxTokens()) {
+        if ($this->isReasoningModel()) {
+            unset($body['temperature']);
+
+            // max_completion_tokens covers reasoning + answer, so a small
+            // limit (the packaged 2000) can be used up by reasoning alone
+            // and return an empty reply. The floor is a ceiling only:
+            // unused tokens are not billed.
+            $floor = (int) ($this->config['reasoning_min_tokens'] ?? 8192);
+            $body['max_completion_tokens'] = max((int) ($this->getMaxTokens() ?? 0), $floor);
+
+            $effort = $this->config['reasoning_effort'] ?? null;
+            if ($this->currentTools && str_starts_with(strtolower((string) $this->currentModel), 'gpt-6-luna')) {
+                // OpenAI: "Chat Completions supports function calling only
+                // with reasoning_effort set to none" for this model.
+                $effort = 'none';
+            }
+            if ($effort) {
+                $body['reasoning_effort'] = $effort;
+            }
+        } elseif ($maxTokens = $this->getMaxTokens()) {
             $body['max_tokens'] = $maxTokens;
         }
 
@@ -146,6 +188,8 @@ class OpenAIDriver extends AbstractDriver
             ->withToken($this->config['api_key'])
             ->withOptions(['stream' => true])
             ->post($url, $body);
+
+        $this->failIfStreamRejected($response);
 
         $stream = $response->toPsrResponse()->getBody();
         $buffer = '';
