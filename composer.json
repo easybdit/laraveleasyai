@@ -1,6 +1,6 @@
 {
     "name": "easybdit/laraveleasyai",
-    "version": "2.21.2",
+    "version": "2.22.0",
     "description": "Unified AI chat for Laravel — Ollama, OpenAI, Anthropic (Claude), DeepSeek. One interface, any AI.",
     "keywords": [
         "laravel", "ai", "ollama", "openai", "anthropic",
@@ -34,7 +34,8 @@
         "php": "^8.1",
         "illuminate/support": "^9.0 || ^10.0 || ^11.0 || ^12.0 || ^13.0",
         "illuminate/http": "^9.0 || ^10.0 || ^11.0 || ^12.0 || ^13.0",
-        "illuminate/process": "^10.0 || ^11.0 || ^12.0 || ^13.0"
+        "illuminate/process": "^10.0 || ^11.0 || ^12.0 || ^13.0",
+        "guzzlehttp/guzzle": "^7.2 || ^8.0"
     },
     "require-dev": {
         "orchestra/testbench": "^7.0 || ^8.0 || ^9.0 || ^10.0 || ^11.0",

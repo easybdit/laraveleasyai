@@ -26,6 +26,95 @@ class AnthropicDriver extends AbstractDriver
         return 'anthropic';
     }
 
+    /**
+     * What the current model's request shape allows. Newer Claude models
+     * changed the Messages API in four ways this driver has to follow:
+     *
+     *  - sampling:     temperature/top_p/top_k are rejected (400) on
+     *                  Opus 4.7+, Sonnet 5+, Haiku 5.5+, Fable/Mythos.
+     *  - adaptive:     thinking is {type: adaptive} + output_config.effort;
+     *                  {type: enabled, budget_tokens} is deprecated on 4.6
+     *                  and rejected (400) on 4.7+ / 5.x.
+     *  - nativeFormat: forced tool_choice (any/tool) is rejected (400) on
+     *                  Opus 5.5, Sonnet 5.5, Fable/Mythos 5.1+, so ->format()
+     *                  uses output_config.format there instead.
+     *
+     * Anything this can't place (older naming like claude-3-5-sonnet-...,
+     * a custom/proxy model name) gets exactly the request it always got —
+     * the old shape keeps working for every model that accepted it, so no
+     * existing install changes behavior unless it is on a model that was
+     * already failing.
+     *
+     * @return array{sampling: bool, adaptive: bool, nativeFormat: bool}
+     */
+    protected function modelCapabilities(): array
+    {
+        $legacy = ['sampling' => true, 'adaptive' => false, 'nativeFormat' => false];
+        $model  = strtolower((string) $this->currentModel);
+
+        if (preg_match('/claude-(fable|mythos)\b/', $model)) {
+            return ['sampling' => false, 'adaptive' => true, 'nativeFormat' => true];
+        }
+
+        if (!preg_match('/claude-(opus|sonnet|haiku)-(\d+)(?:-(\d{1,2})(?!\d))?/', $model, $m)) {
+            return $legacy;
+        }
+
+        $family  = $m[1];
+        $version = (int) $m[2] + (isset($m[3]) ? (int) $m[3] / 10 : 0);
+
+        return match ($family) {
+            'opus'   => ['sampling' => $version < 4.7, 'adaptive' => $version >= 4.6, 'nativeFormat' => $version >= 5.5],
+            'sonnet' => ['sampling' => $version < 5,   'adaptive' => $version >= 4.6, 'nativeFormat' => $version >= 5.5],
+            'haiku'  => ['sampling' => $version < 5.5, 'adaptive' => $version >= 5,   'nativeFormat' => false],
+        };
+    }
+
+    /**
+     * Structured outputs (output_config.format) need additionalProperties:
+     * false on every object and reject numeric/string-length constraints.
+     * Schemas written for the old forced-tool path didn't need either, so
+     * they are adjusted here rather than making every caller rewrite them.
+     */
+    protected static function strictSchema(array $schema): array
+    {
+        static $unsupported = [
+            'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf',
+            'minLength', 'maxLength', 'maxItems', 'uniqueItems',
+        ];
+
+        foreach ($unsupported as $key) {
+            unset($schema[$key]);
+        }
+        if (isset($schema['minItems']) && $schema['minItems'] > 1) {
+            unset($schema['minItems']);
+        }
+
+        if (($schema['type'] ?? null) === 'object' || isset($schema['properties'])) {
+            $schema['additionalProperties'] = false;
+        }
+
+        foreach (['properties', '$defs', 'definitions'] as $mapKey) {
+            if (isset($schema[$mapKey]) && is_array($schema[$mapKey])) {
+                foreach ($schema[$mapKey] as $name => $sub) {
+                    if (is_array($sub)) {
+                        $schema[$mapKey][$name] = self::strictSchema($sub);
+                    }
+                }
+            }
+        }
+        foreach (['anyOf', 'allOf', 'oneOf'] as $listKey) {
+            if (isset($schema[$listKey]) && is_array($schema[$listKey])) {
+                $schema[$listKey] = array_map(fn ($s) => is_array($s) ? self::strictSchema($s) : $s, $schema[$listKey]);
+            }
+        }
+        if (isset($schema['items']) && is_array($schema['items'])) {
+            $schema['items'] = self::strictSchema($schema['items']);
+        }
+
+        return $schema;
+    }
+
     protected function doChat(array $messages): AIResponseInterface
     {
         $messages  = $this->prependSystemPrompt($messages);
@@ -47,6 +136,16 @@ class AnthropicDriver extends AbstractDriver
         }
 
         $maxTokens = $this->getMaxTokens() ?? 2000;
+        $caps      = $this->modelCapabilities();
+
+        // Plain ->format('json') (no schema) on a model without forced tool
+        // choice: there is no schema to constrain against, so ask for JSON
+        // in the system prompt and decode the text reply below.
+        $nativeFormat = $this->currentFormat !== null && $caps['nativeFormat'];
+        if ($nativeFormat && !is_array($this->currentFormat)) {
+            $jsonRule = 'Respond with only one valid JSON object and no other text.';
+            $formatted['system'] = $formatted['system'] ? $formatted['system'] . "\n\n" . $jsonRule : $jsonRule;
+        }
 
         $body = [
             'model'    => $this->currentModel,
@@ -62,13 +161,33 @@ class AnthropicDriver extends AbstractDriver
         // budget_tokens, and rejects a custom temperature while thinking is
         // enabled (must be left at the API default) — both handled here so
         // ->think(true) alone is enough, no extra tuning required.
+        //
+        // Newer models (see modelCapabilities()) use adaptive thinking: the
+        // model decides how much to think, steered by 'effort'. The
+        // max_tokens floor is kept the same as the budget path so a
+        // ->think(true) reply still has room for thinking plus the answer.
         $think = $this->currentThink ?? ($this->config['think'] ?? null);
+        $outputConfig = [];
         if ($think) {
             $budgetTokens = (int) ($this->config['think_budget_tokens'] ?? 10000);
             $maxTokens    = max($maxTokens, $budgetTokens + 1024);
-            $body['thinking'] = ['type' => 'enabled', 'budget_tokens' => $budgetTokens];
+            $body['thinking'] = $caps['adaptive']
+                // 'summarized' keeps the readable thinking text this driver
+                // has always streamed; newer models default to an empty one.
+                ? ['type' => 'adaptive', 'display' => $this->config['think_display'] ?? 'summarized']
+                : ['type' => 'enabled', 'budget_tokens' => $budgetTokens];
         } elseif ($this->currentTemp !== null) {
-            $body['temperature'] = $this->getTemperature();
+            if ($caps['sampling']) {
+                $body['temperature'] = $this->getTemperature();
+            } else {
+                // Sending it would be a 400 on this model; dropping it is
+                // the only way the request can succeed at all.
+                $this->log('Temperature not sent', ['model' => $this->currentModel, 'reason' => 'not supported by this model']);
+            }
+        }
+
+        if ($caps['adaptive'] && !empty($this->config['effort'])) {
+            $outputConfig['effort'] = $this->config['effort'];
         }
 
         $body['max_tokens'] = $maxTokens;
@@ -93,7 +212,13 @@ class AnthropicDriver extends AbstractDriver
         // mode wins when both are set. The resulting tool_use block is
         // unpacked back into plain content/structured below, not surfaced
         // to the caller as a real tool call.
-        if ($this->currentFormat !== null) {
+        if ($nativeFormat) {
+            // Models without forced tool choice: real structured outputs.
+            // The reply arrives as a JSON text block, decoded below.
+            if (is_array($this->currentFormat)) {
+                $outputConfig['format'] = ['type' => 'json_schema', 'schema' => self::strictSchema($this->currentFormat)];
+            }
+        } elseif ($this->currentFormat !== null) {
             $schema = is_array($this->currentFormat) ? $this->currentFormat : ['type' => 'object'];
             $body['tools'] = [[
                 'name'         => self::STRUCTURED_TOOL_NAME,
@@ -101,6 +226,10 @@ class AnthropicDriver extends AbstractDriver
                 'input_schema' => $schema,
             ]];
             $body['tool_choice'] = ['type' => 'tool', 'name' => self::STRUCTURED_TOOL_NAME];
+        }
+
+        if ($outputConfig) {
+            $body['output_config'] = $outputConfig;
         }
 
         $this->log('Request', ['model' => $this->currentModel, 'messages_count' => count($formatted['messages'])]);
@@ -119,8 +248,14 @@ class AnthropicDriver extends AbstractDriver
             )->post($url, $body);
 
             if (!$response->successful()) {
+                // A retired model answers 404 not_found_error. Installs with
+                // a published config/ai.php keep their old model name after
+                // a package update, so say what to change.
+                $hint = $response->status() === 404 && str_contains($response->body(), 'model')
+                    ? " (model '{$this->currentModel}' may be retired — set AI_ANTHROPIC_MODEL, e.g. claude-sonnet-5-5)"
+                    : '';
                 throw new ProviderException(
-                    "Anthropic error: {$response->status()} - {$response->body()}",
+                    "Anthropic error: {$response->status()} - {$response->body()}{$hint}",
                     'anthropic',
                     ['status' => $response->status()],
                     $response->status()
@@ -154,6 +289,24 @@ class AnthropicDriver extends AbstractDriver
                         arguments: $block['input'] ?? [],
                     );
                 }
+            }
+
+            if ($nativeFormat && $structured === null) {
+                // Tolerate a ```json fence around the reply (only possible
+                // on the schema-less 'json' path; a schema reply is bare).
+                $json = preg_replace('/^\s*```(?:json)?\s*|\s*```\s*$/i', '', $content);
+                $decoded = json_decode($json, true);
+                if (is_array($decoded)) {
+                    $structured = $decoded;
+                    $content    = $json;
+                }
+            }
+
+            if (($data['stop_reason'] ?? null) === 'refusal') {
+                // Newer models can decline a request with HTTP 200 and no
+                // text. Not thrown (that would break callers that already
+                // handle an empty reply); logged so it is not invisible.
+                $this->log('Refusal', ['model' => $this->currentModel, 'details' => $data['stop_details'] ?? null]);
             }
 
             $result = new AIResponse(
@@ -243,16 +396,27 @@ class AnthropicDriver extends AbstractDriver
 
             if ($type === 'content_block_start') {
                 $block = $json['content_block'] ?? [];
-                $blocks[$index] = ($block['type'] ?? '') === 'tool_use'
-                    ? ['type' => 'tool_use', 'id' => $block['id'] ?? null, 'name' => $block['name'] ?? '', 'input' => '']
-                    : ['type' => 'text', 'text' => ''];
+                $blocks[$index] = match ($block['type'] ?? '') {
+                    'tool_use' => ['type' => 'tool_use', 'id' => $block['id'] ?? null, 'name' => $block['name'] ?? '', 'input' => ''],
+                    // Thinking blocks must go back unchanged (signature
+                    // included) in the next request of a tool loop, or
+                    // newer models reject/ignore the continuation.
+                    'thinking'          => ['type' => 'thinking', 'thinking' => $block['thinking'] ?? '', 'signature' => $block['signature'] ?? ''],
+                    'redacted_thinking' => ['type' => 'redacted_thinking', 'data' => $block['data'] ?? ''],
+                    default             => ['type' => 'text', 'text' => ''],
+                };
             }
 
             if ($type === 'content_block_delta') {
                 $deltaType = $json['delta']['type'] ?? '';
 
-                if ($deltaType === 'thinking_delta') {
+                if ($deltaType === 'signature_delta') {
+                    $blocks[$index]['signature'] = ($blocks[$index]['signature'] ?? '') . ($json['delta']['signature'] ?? '');
+                } elseif ($deltaType === 'thinking_delta') {
                     $thinkChunk = $json['delta']['thinking'] ?? '';
+                    if (($blocks[$index]['type'] ?? '') === 'thinking') {
+                        $blocks[$index]['thinking'] .= $thinkChunk;
+                    }
                     if ($thinkChunk !== '' && $callbackAcceptsType) {
                         $callback($thinkChunk, 'thinking');
                     }
@@ -296,7 +460,9 @@ class AnthropicDriver extends AbstractDriver
             // saw a content_block_start for (defensive, not expected from a
             // real Anthropic stream, which always sends one first) — treat
             // it as a text block rather than crashing on a missing 'type'.
-            if (($block['type'] ?? 'text') === 'tool_use') {
+            if (($block['type'] ?? '') === 'thinking' || ($block['type'] ?? '') === 'redacted_thinking') {
+                $rawContentBlocks[] = $block;
+            } elseif (($block['type'] ?? 'text') === 'tool_use') {
                 $input = json_decode($block['input'] ?: '{}', true) ?: [];
                 $toolCalls[] = new ToolCall(id: $block['id'], name: $block['name'], arguments: $input);
                 $rawContentBlocks[] = ['type' => 'tool_use', 'id' => $block['id'], 'name' => $block['name'], 'input' => $input];
@@ -364,11 +530,32 @@ class AnthropicDriver extends AbstractDriver
 
     public function models(): array
     {
-        // Anthropic doesn't have a public models list endpoint
+        // Live list from GET /v1/models, so a retired model never shows up
+        // and a new one does without a package release. Falls back to a
+        // short static list when there is no key, no network, or a proxy
+        // URL without that endpoint.
+        try {
+            $response = Http::timeout(10)
+                ->withHeaders([
+                    'x-api-key'         => $this->config['api_key'],
+                    'anthropic-version' => $this->config['version'] ?? '2023-06-01',
+                ])
+                ->get(rtrim($this->config['url'], '/') . '/models', ['limit' => 100]);
+
+            if ($response->successful()) {
+                $ids = array_column($response->json('data', []), 'id');
+                if ($ids) {
+                    return $ids;
+                }
+            }
+        } catch (\Throwable) {
+            // fall through to the static list
+        }
+
         return [
-            'claude-opus-4-20250514',
-            'claude-sonnet-4-20250514',
-            'claude-haiku-4-20250414',
+            'claude-opus-5-5',
+            'claude-sonnet-5-5',
+            'claude-haiku-5-5',
         ];
     }
 }

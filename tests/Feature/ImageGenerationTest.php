@@ -18,8 +18,23 @@ use Illuminate\Support\Facades\Http;
  */
 class ImageGenerationTest extends TestCase
 {
+    public function test_openai_default_image_model_is_a_live_gpt_image_model(): void
+    {
+        // dall-e-3 (the default until v2.22.0) was removed from the API.
+        Http::fake([
+            'api.openai.com/v1/images/generations' => Http::response(['data' => [['b64_json' => base64_encode('png')]]]),
+        ]);
+
+        AI::provider('openai')->generateImage('a red fox in snow');
+
+        Http::assertSent(fn ($request) => $request->data()['model'] === 'gpt-image-2'
+            && !array_key_exists('response_format', $request->data()));
+    }
+
     public function test_openai_dalle_returns_hosted_url(): void
     {
+        config(['ai.providers.openai.image_model' => 'dall-e-3']);
+
         Http::fake([
             'api.openai.com/v1/images/generations' => Http::response([
                 'data' => [['url' => 'https://oaidalleapi.example/generated.png']],

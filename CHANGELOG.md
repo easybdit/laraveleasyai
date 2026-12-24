@@ -1,5 +1,40 @@
 # Changelog
 
+## v2.22.0 — 2026-12-24
+
+### 🐛 Fix: Anthropic driver works on current Claude models; dead default models replaced
+
+Nothing changes for an install on an older Claude model — the driver now reads the model name and sends the old request to every model that accepted it. Only requests that were already failing change.
+
+**Anthropic driver**
+
+- **Temperature** is no longer sent to models that reject it (Opus 4.7+, Sonnet 5+, Haiku 5.5, Fable/Mythos) — that was a 400 on every call that set it, including the packaged `temperature` options.
+- **`->think(true)`** sends adaptive thinking (`{type: "adaptive", display: "summarized"}`) on Opus/Sonnet 4.6+, Haiku 5.5 and Fable. The old `budget_tokens` form is a 400 on 4.7+ / 5.x. Older models still get `budget_tokens`. The `max_tokens` floor is unchanged.
+- **`->format()`** uses native structured output (`output_config.format`) on Opus 5.5, Sonnet 5.5 and Fable, where the forced tool call is a 400. Schemas are adjusted for it automatically (`additionalProperties: false` on every object; unsupported `minimum`/`maxLength`-style constraints removed). `->format('json')` without a schema asks for JSON in the system prompt and decodes the reply. Every other model keeps the forced tool call, byte for byte.
+- **Streaming tool loops keep thinking blocks** (with their signature) in the assistant turn sent back to the API. They were dropped before, which newer models reject or ignore.
+- **New optional settings:** `AI_ANTHROPIC_EFFORT` (`low`…`max`, sent as `output_config.effort` on newer models only) and `AI_ANTHROPIC_THINK_DISPLAY` (`summarized` default, or `omitted`).
+- **`models()`** returns the live list from `GET /v1/models`, falling back to `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5` (the old list named retired models only).
+- A **404 on a retired model** now says to set `AI_ANTHROPIC_MODEL`. A `refusal` stop reason is logged (not thrown, so existing empty-reply handling keeps working).
+
+**Default models** (only installs on the packaged default are affected; your own `AI_*_MODEL` values are never touched)
+
+| Provider | Old default | Why | New default |
+|---|---|---|---|
+| Anthropic | `claude-sonnet-4-20250514` | retired 2026-06-15 | `claude-sonnet-5-5` |
+| Gemini | `gemini-2.0-flash` | shut down 2026-06-01 | `gemini-3.6-flash` |
+| Groq | `llama-3.3-70b-versatile` | shut down 2026-08-16 | `openai/gpt-oss-120b` (Groq's replacement) |
+| OpenAI image | `dall-e-3` | removed 2026-05-12 | `gpt-image-2` (returns a `data:` URI, not a URL) |
+
+`laravelai:install` suggests the new defaults. **If you published `config/ai.php`**, your copy keeps the old names — set the `AI_*_MODEL` env values above or edit the file.
+
+Not changed yet (still served, but the providers have announced shutdowns): OpenAI `gpt-4o-mini` (2027-01-14), `tts-1` (2027-01-06), `whisper-1` (2027-02-26), `gpt-image-2` (2027-02-10). Together's defaults (`meta-llama/Llama-3.3-70B-Instruct-Turbo`, `FLUX.1-schnell`) were removed from serverless and need a replacement chosen; set `AI_TOGETHER_MODEL` / `AI_TOGETHER_IMAGE_MODEL` for now.
+
+**Guzzle requirement restored, Guzzle 8 allowed.** v2.21.1 removed `guzzlehttp/guzzle: ^7.5` because it blocked apps on Guzzle 8. But on Laravel 9/10, `illuminate/http` only *suggests* Guzzle, so an app without it got `Class "GuzzleHttp\Psr7\Response" not found` on every HTTP call (the PHP 8.1 / Laravel 10 CI leg has failed this way since v2.21.1). Now `^7.2 || ^8.0`: Laravel 9/10 get Guzzle 7, Laravel 11–13 keep whichever of 7 or 8 they already use.
+
+14 new tests (`AnthropicModernModelsTest`, plus a default-image-model test); each newer-model rule also has an older-model test proving the old request is unchanged.
+
+Minor release (new optional settings, backward-compatible): v2.22.0.
+
 ## v2.21.2 — 2026-11-09
 
 ### 🐛 Fix: Ollama HTTP 400 when a tool is called with no arguments

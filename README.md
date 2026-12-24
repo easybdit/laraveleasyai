@@ -792,7 +792,7 @@ AI_OPENAI_MODEL=gpt-4o-mini
 $url = AI::provider('openai')->generateImage('a red fox in snow');
 ```
 
-Defaults to `dall-e-3`, returning a hosted URL (valid 60 minutes) — same `generateImage(string): string` contract as Together's FLUX support below, so either drops straight into `![prompt]($url)` markdown or an `<img src>`. Set `AI_OPENAI_IMAGE_MODEL=gpt-image-1` (or `gpt-image-1-mini`/`gpt-image-1.5`) for OpenAI's newer models — they return only base64, no URL option at all, so this returns a `data:image/png;base64,...` string instead: still one usable string, just meaningfully larger if you store the resulting chat message.
+Defaults to `gpt-image-2` (since v2.22.0 — the old default `dall-e-3` was removed from OpenAI's API on 2026-05-12). GPT image models return only base64, so this returns a `data:image/png;base64,...` string: one usable string for `![prompt]($url)` markdown or an `<img src>`, just larger than a URL if you store the chat message. Set `AI_OPENAI_IMAGE_MODEL` to pick another image model.
 
 > **New in v2.16.0** — `AI_OPENAI_IMAGE_ENABLED=true` also wires this into the chat UI's `/image`/`/img` command, same as Together's flag below. The command isn't hardcoded to one provider: it uses whichever image-capable provider (`openai`, `together`) is both currently the active chat provider *and* has its own `image_enabled` on; if the active provider can't generate images (or doesn't have it enabled), it falls back to whichever of the other one does — so a Together-only setup keeps working exactly as before, and turning both on lets `/image` "just follow" whichever provider you're actually talking to.
 
@@ -815,7 +815,7 @@ Storage::disk('local')->put('reply.mp3', $audio);
 
 ```env
 AI_ANTHROPIC_KEY=sk-ant-your-api-key
-AI_ANTHROPIC_MODEL=claude-sonnet-4-20250514
+AI_ANTHROPIC_MODEL=claude-sonnet-5-5
 ```
 
 Extended thinking is off by default (it costs extra tokens and time). Turn it on and the chat UI shows the same live "🧠 Thinking…" block as Ollama:
@@ -824,6 +824,26 @@ Extended thinking is off by default (it costs extra tokens and time). Turn it on
 AI_ANTHROPIC_THINK=true
 AI_ANTHROPIC_THINK_BUDGET=10000
 ```
+
+**Newer Claude models (v2.22.0+).** The driver reads the model name and sends what that model accepts, so the same code works on old and new models:
+
+| | Older models (Sonnet 4.5, Haiku 4.5, Opus 4.5 and earlier) | Newer models |
+|---|---|---|
+| `->temperature()` | sent | not sent where the model rejects it (Opus 4.7+, Sonnet 5+, Haiku 5.5, Fable) |
+| `->think(true)` | `budget_tokens` (`AI_ANTHROPIC_THINK_BUDGET`) | adaptive thinking (Opus/Sonnet 4.6+, Haiku 5.5, Fable) |
+| `->format()` | forced tool call | native structured output on Opus 5.5, Sonnet 5.5, Fable (forced tool calls are rejected there) |
+
+Two optional settings for newer models:
+
+```env
+# How hard the model thinks: low | medium | high | xhigh | max (empty = model default).
+# Some newer models think a little on every reply; low keeps plain chat fast and cheap.
+AI_ANTHROPIC_EFFORT=low
+# Thinking text while streaming: summarized (default) or omitted
+AI_ANTHROPIC_THINK_DISPLAY=summarized
+```
+
+> **Upgrading with a published `config/ai.php`?** Your copy keeps its old model name. `claude-sonnet-4-20250514` was retired on 2026-06-15, so set `AI_ANTHROPIC_MODEL=claude-sonnet-5-5` (or edit the file). A retired model now fails with a message that says this.
 
 ### DeepSeek
 
@@ -838,14 +858,14 @@ Famously fast inference, OpenAI-compatible API — same driver family as DeepSee
 
 ```env
 AI_GROQ_KEY=gsk_your-api-key
-AI_GROQ_MODEL=llama-3.3-70b-versatile
+AI_GROQ_MODEL=openai/gpt-oss-120b
 ```
 
 ### Google Gemini
 
 ```env
 AI_GEMINI_KEY=your-api-key
-AI_GEMINI_MODEL=gemini-2.0-flash
+AI_GEMINI_MODEL=gemini-3.6-flash
 ```
 
 2.5-series models support the same live thinking display:
@@ -1308,7 +1328,7 @@ AI_OPENAI_MODEL=gpt-4o-mini
 
 # Anthropic (Claude)
 AI_ANTHROPIC_KEY=sk-ant-xxxx
-AI_ANTHROPIC_MODEL=claude-sonnet-4-20250514
+AI_ANTHROPIC_MODEL=claude-sonnet-5-5
 
 # DeepSeek
 AI_DEEPSEEK_KEY=sk-xxxx
@@ -1316,11 +1336,11 @@ AI_DEEPSEEK_MODEL=deepseek-chat
 
 # Groq
 AI_GROQ_KEY=gsk_xxxx
-AI_GROQ_MODEL=llama-3.3-70b-versatile
+AI_GROQ_MODEL=openai/gpt-oss-120b
 
 # Gemini
 AI_GEMINI_KEY=your-api-key
-AI_GEMINI_MODEL=gemini-2.0-flash
+AI_GEMINI_MODEL=gemini-3.6-flash
 
 # Together AI
 AI_TOGETHER_KEY=your-api-key
