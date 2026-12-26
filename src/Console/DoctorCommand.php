@@ -34,6 +34,7 @@ class DoctorCommand extends Command
         $this->checkEnvironment();
         $this->checkDatabase();
         $this->checkProviders();
+        $this->checkBudget();
 
         $this->line('');
         if ($this->errors === 0 && $this->warnings === 0) {
@@ -150,6 +151,27 @@ class DoctorCommand extends Command
         $life['status'] === 'retired'
             ? $this->problem("{$name}: model {$model} was shut down on {$life['date']}", $fix)
             : $this->caution("{$name}: model {$model} will be shut down on {$life['date']}", $fix);
+    }
+
+    /** Only shown when config('ai.budget.enabled') is on, so the check is unchanged for everyone else. */
+    private function checkBudget(): void
+    {
+        if (!config('ai.budget.enabled', false)) {
+            return;
+        }
+        $this->line('');
+        $this->section('Budget');
+        if (!config('ai.usage_logging.enabled', false)) {
+            $this->problem('Budget is on but usage logging is off, so no spend is counted', 'Set AI_USAGE_LOGGING_ENABLED=true');
+        } elseif (empty(config('ai.pricing'))) {
+            $this->caution('Budget is on but config(\'ai.pricing\') is empty, so every cost is 0', 'Add your providers\' rates under ai.pricing');
+        } else {
+            $this->good(sprintf('Spent today $%.2f, this month $%.2f', \EasyAI\LaravelAI\Support\Budget::spent('today'), \EasyAI\LaravelAI\Support\Budget::spent('month')));
+        }
+        $fallback = config('ai.budget.fallback');
+        if ($fallback && !config("ai.providers.{$fallback}") && !str_starts_with((string) $fallback, 'custom:')) {
+            $this->problem("Budget fallback provider [{$fallback}] is not configured", 'Set AI_BUDGET_FALLBACK to a configured provider, e.g. ollama');
+        }
     }
 
     private function section(string $title): void

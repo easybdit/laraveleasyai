@@ -12,7 +12,11 @@ use EasyAI\LaravelAI\Drivers\OllamaDriver;
 use EasyAI\LaravelAI\Drivers\OpenAIDriver;
 use EasyAI\LaravelAI\Drivers\TogetherDriver;
 use EasyAI\LaravelAI\Exceptions\AIException;
+use EasyAI\LaravelAI\Support\Budget;
 use EasyAI\LaravelAI\Support\TokenEstimator;
+use EasyAI\LaravelAI\Testing\FakeDriver;
+use EasyAI\LaravelAI\Text\Structured;
+use EasyAI\LaravelAI\Text\Summarizer;
 use Illuminate\Support\Manager;
 
 /**
@@ -20,6 +24,74 @@ use Illuminate\Support\Manager;
  */
 class AIManager extends Manager
 {
+    /** Set by fake(): every provider() / driver() call gets it instead of a real provider. */
+    protected ?FakeDriver $fake = null;
+
+    /**
+     * Tests: no AI request leaves the app from here on. Each chat() gets the next of $responses (a string,
+     * an array for structured data, an AIResponse, a Throwable to throw, or fn (array $messages, array $request)).
+     * Check what was sent with AI::assertSent(fn ($request) => ...), assertSentCount(), assertNothingSent().
+     */
+    public function fake(array $responses = []): FakeDriver
+    {
+        return $this->fake = new FakeDriver($responses);
+    }
+
+    public function isFaking(): bool
+    {
+        return $this->fake !== null;
+    }
+
+    /** Ends fake() — later calls reach the real providers again. */
+    public function stopFaking(): void
+    {
+        $this->fake = null;
+    }
+
+    public function driver($driver = null)
+    {
+        if ($this->fake !== null) {
+            return $this->fake->as($driver ?? $this->getDefaultDriver());
+        }
+
+        return parent::driver($driver);
+    }
+
+    /** Summary of text of any length; see Text\Summarizer for the options (style, language, provider, model, ...). */
+    public function summarize(string $text, array $options = []): string
+    {
+        return (new Summarizer($this))->summarize($text, $options);
+    }
+
+    /** A reply that matches the JSON $schema, checked and retried; see Text\Structured. */
+    public function structured(string|array $prompt, array $schema, array $options = []): array
+    {
+        return (new Structured($this))->structured($prompt, $schema, $options);
+    }
+
+    /** One of $labels (a list, or label => meaning) for $text, or $options['default'] when none fits. */
+    public function classify(string $text, array $labels, array $options = []): ?string
+    {
+        return (new Structured($this))->classify($text, $labels, $options);
+    }
+
+    /** Fields (name => type) taken from free text; a field the text does not give is null. */
+    public function extract(string $text, array $fields, array $options = []): array
+    {
+        return (new Structured($this))->extract($text, $fields, $options);
+    }
+
+    public function translate(string $text, string $language, array $options = []): string
+    {
+        return (new Structured($this))->translate($text, $language, $options);
+    }
+
+    /** Estimated USD spent today / this month (from the usage log), see config('ai.budget'). */
+    public function spend(string $period = 'today', ?string $provider = null): float
+    {
+        return Budget::spent($period, $provider);
+    }
+
     public function getDefaultDriver(): string
     {
         return $this->config->get('ai.default', 'ollama');
@@ -34,6 +106,10 @@ class AIManager extends Manager
     public function provider(?string $name = null): AIProviderInterface
     {
         $name ??= $this->getDefaultDriver();
+
+        if ($this->fake !== null) {
+            return $this->fake->as($name);
+        }
 
         if (str_starts_with($name, 'custom:')) {
             return $this->custom(substr($name, 7));

@@ -628,4 +628,27 @@ return [
     'usage_logging' => [
         'enabled' => (bool) env('AI_USAGE_LOGGING_ENABLED', false),
     ],
+
+    /**
+     * Opt-in, off by default — spend limits in USD, checked before every
+     * chat() call. Spend comes from the usage log above, so 'usage_logging'
+     * must be on and 'pricing' must hold your rates (no rate = no cost = no
+     * limit reached). Providers in 'exempt' (local Ollama by default) are
+     * never stopped. Over a limit the call goes to 'fallback' (e.g.
+     * 'ollama') when set, else BudgetExceededException is thrown. The spend
+     * sum is cached for 'cache_seconds', so the last minute's calls can pass
+     * a limit a little. AI::spend('today'|'month') shows the current spend.
+     *
+     * 'providers' => ['openai' => ['daily' => 2, 'monthly' => 30]],
+     */
+    'budget' => [
+        'enabled'       => (bool) env('AI_BUDGET_ENABLED', false),
+        'daily'         => env('AI_BUDGET_DAILY'),
+        'monthly'       => env('AI_BUDGET_MONTHLY'),
+        'providers'     => [],
+        'exempt'        => ['ollama'],
+        'fallback'      => env('AI_BUDGET_FALLBACK'),
+        'cache_seconds' => 60,
+        'cache_store'   => null,
+    ],
 ];

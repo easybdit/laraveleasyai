@@ -1215,6 +1215,54 @@ $response->hasStructuredData(); // true
 
 Works the same way on **OpenAI, Gemini, Ollama** (plus DeepSeek/Groq/Together/Custom, inherited from the OpenAI driver), and on **Anthropic** too — native structured output on Claude Opus 5.5, Sonnet 5.5 and Fable, and a forced tool call under the hood on older Claude models, chosen automatically. `getStructuredData()` is `null` for a normal response (never invented from content that merely *looks* like JSON), and `getContent()` still has the raw text either way if a response fails to decode. One real caveat, honestly documented rather than silently broken: on Anthropic specifically, `->format()` isn't supported together with `->stream()` — it throws rather than returning empty content, since the forced-tool-call mechanism that provider needs isn't decodable from a token stream.
 
+### Summaries, structured answers, classify / extract / translate (v2.24)
+
+Ready-made helpers on top of `chat()` — any provider, also a small local Ollama model. Each one works on its own copy of the provider, so the model or settings you pick here never stick to the shared driver.
+
+```php
+// Text of any length: cut at line/sentence boundaries, notes per part, then the summary ("map-reduce")
+AI::summarize($transcript);                                             // one short paragraph
+AI::summarize($transcript, ['style' => 'meeting', 'language' => 'Bangla']); // Summary / Decisions / Action items
+AI::summarize($ticketThread, ['style' => 'bullets', 'provider' => 'ollama', 'model' => 'qwen2.5:7b']);
+
+// A reply that must match a JSON Schema: checked here, and asked again with the errors (2 more tries)
+AI::structured('Read this invoice: ...', [
+    'type' => 'object',
+    'properties' => ['total' => ['type' => 'number'], 'due' => ['type' => 'string']],
+    'required' => ['total'],
+]);                                                                     // ['total' => 1500, 'due' => '2027-01-10']
+
+AI::classify('My internet is down since morning', ['billing', 'outage', 'sales']);   // 'outage'
+AI::classify($text, ['billing' => 'bills, payments', 'outage' => 'no internet'], ['default' => 'other']);
+AI::extract($email, ['name' => 'string', 'phone' => 'string', 'amount' => 'number']); // missing field => null
+AI::translate('Your bill is paid.', 'Bangla');
+```
+
+| Option | Used by | Meaning |
+|---|---|---|
+| `provider`, `model`, `max_tokens` | all | which provider / model for this call only |
+| `style` | summarize | `short` (default), `bullets`, `meeting` |
+| `language`, `focus`, `instructions` | summarize | write in this language; what to pay attention to; extra rules |
+| `max_chunk_chars` | summarize | part size for long text (default 8000) |
+| `retries`, `system` | structured, classify, extract | extra tries (default 2); your own system prompt |
+| `mode` | structured | `schema` (default: the provider's own structured mode) or `json` (plain JSON mode, shape checked here). A provider that answers 400/422 to a schema is switched to `json` by itself, once |
+| `default` | classify | returned when no label fits (default `null`) |
+
+`structured()` throws `StructuredOutputException` (with `getErrors()` and `getLastReply()`) when no try fits. Summaries never contain markdown headings or `**`.
+
+### Spend limits (v2.24)
+
+Off by default. Stops — or reroutes — paid calls once a daily / monthly USD limit is reached. Spend comes from the usage log, so turn on `AI_USAGE_LOGGING_ENABLED` and fill `ai.pricing` with your rates.
+
+```env
+AI_BUDGET_ENABLED=true
+AI_BUDGET_DAILY=2
+AI_BUDGET_MONTHLY=30
+AI_BUDGET_FALLBACK=ollama     # optional: over the limit, the same request goes to local Ollama instead of failing
+```
+
+Per provider: `'budget' => ['providers' => ['openai' => ['daily' => 1, 'monthly' => 15]]]`. Providers in `budget.exempt` (`['ollama']` by default) are never stopped. Without a fallback, an over-limit call throws `BudgetExceededException` and sends nothing. `AI::spend('today')` / `AI::spend('month', 'openai')` show the current spend, and `php artisan laravelai:doctor` checks the setup. The spend sum is cached 60 seconds (`budget.cache_seconds`), so calls in the last minute can pass a limit slightly. If the usage table cannot be read, calls go ahead (and a warning is logged) — a budget never takes your app down.
+
 ### Embeddings
 
 ```php
@@ -1275,6 +1323,13 @@ $response->wasTruncated();  // true if it hit the token limit — raise max_toke
 | `AI::custom(string $key)` | `CustomDriver` | Resolve a named custom OpenAI-compatible provider |
 | `AI::estimateTokens(string\|array)` | `int` | Estimate token count |
 | `AI::rag()` | `RAGManager` | Access RAG system |
+| `AI::summarize(string $text, array $options = [])` | `string` | Summary of text of any length |
+| `AI::structured(string\|array $prompt, array $schema, array $options = [])` | `array` | Reply checked against a JSON Schema, retried |
+| `AI::classify(string $text, array $labels, array $options = [])` | `?string` | One label, or the default |
+| `AI::extract(string $text, array $fields, array $options = [])` | `array` | Fields from free text, missing = null |
+| `AI::translate(string $text, string $language, array $options = [])` | `string` | Translation only |
+| `AI::spend(string $period = 'today', ?string $provider = null)` | `float` | Estimated USD spent (today / month) |
+| `AI::fake(array $responses = [])` | `FakeDriver` | Tests: no real calls, assertions |
 
 ### Provider Methods (Chainable)
 
@@ -1469,7 +1524,24 @@ vendor/bin/phpunit
 vendor/bin/phpunit --filter=test_ollama_chat
 ```
 
-Uses `Http::fake()` — no real API calls needed. CI runs the full suite against SQLite, MySQL, and Postgres (real GitHub Actions service containers for the latter two) — driver-specific SQL, like the raw `ALTER` in one of the migrations, only gets genuinely exercised on the database engines it's actually written for.
+Uses `Http::fake()` — no real API calls needed.
+
+#### Testing your own app: `AI::fake()` (v2.24)
+
+```php
+AI::fake(['Hello!', ['label' => 'outage']]);   // replies in order: string, array (= structured data), AIResponse, Throwable, or fn ($messages, $request)
+
+// ... run the code under test ...
+
+AI::assertSent(fn (array $r) => str_contains($r['prompt'], 'internet') && $r['provider'] === 'openai');
+AI::assertSentCount(2);
+AI::assertNotSent(fn (array $r) => $r['model'] === 'gpt-6');
+AI::assertNothingSent();
+AI::fake()->fallback('same answer every time');   // when the queue is empty ('' by default)
+AI::stopFaking();
+```
+
+Every `AI::provider(...)`, `AI::chat()` and `ai()` call goes to the fake — no HTTP request leaves the app. Each recorded request has `provider`, `model`, `messages`, `prompt` (the last user message), `system`, `format`, `temperature` and `tools`. Not covered: `AI::custom($key)` called directly (use `AI::provider('custom:key')`). CI runs the full suite against SQLite, MySQL, and Postgres (real GitHub Actions service containers for the latter two) — driver-specific SQL, like the raw `ALTER` in one of the migrations, only gets genuinely exercised on the database engines it's actually written for.
 
 ---
 
@@ -1624,6 +1696,7 @@ Either way, the sidebar's identity line will pick up the resolved identity autom
 | v2.19 | 📤 Share a reply via WhatsApp/Email — first of two share phases; a real public share-link (and a genuinely useful Facebook share) is next | ✅ Released |
 | v2.20 | 📤 Public, read-only conversation share links (`/ai-chat/s/{token}`) — unlocks Facebook sharing + link-based WhatsApp/Email, second of two share phases | ✅ Released |
 | v2.21 | Per-step agent-loop observability — `run()`'s new `$onStep` param fires once per real LLM call (every intermediate tool-calling step and the final one), handing you each step's own `AIResponse` before that step's tool executes, so a caller can accumulate true per-step token usage/cost across a multi-step tool-calling turn | ✅ Released |
+| v2.24 | `AI::summarize()` for any length, `AI::structured()` with checks and retries, `classify` / `extract` / `translate`, `AI::fake()` for tests, opt-in spend limits | ✅ Released |
 
 ---
 
