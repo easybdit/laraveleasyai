@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.24.0 — 2026-12-26
+
+Everything here is new and opt-in. Upgrading changes nothing for existing code: no request, default or table changes, and the budget check is skipped entirely while `AI_BUDGET_ENABLED` is off (the default).
+
+### ✨ New
+
+- **`AI::summarize($text, $options)`** — summaries of text of any length on any provider, including small local Ollama models: long text is cut at paragraph/line/sentence boundaries, each part becomes short notes, and the notes are summarized. Styles `short`, `bullets`, `meeting` (Summary / Decisions / Action items), `language`, `focus`, `instructions`. No markdown in the result; the prompt forbids invented names, dates and numbers.
+- **`AI::structured($prompt, $schema)`** — the reply is checked against the JSON Schema and, when it does not fit, the model is told exactly what was wrong and asked again (2 more tries by default); then `StructuredOutputException` with the errors and the last reply. Uses the provider's own structured mode, and switches to plain JSON mode by itself if the provider refuses the schema (400/422). Also reads JSON wrapped in ```` ``` ```` fences.
+- **`AI::classify()`, `AI::extract()`, `AI::translate()`** — one label (or a default) for a text; named fields from free text (missing = `null`, never guessed); translation that keeps names, numbers and links.
+- **`AI::fake()`** — for your app's tests: every provider call gets a queued reply, nothing is sent, and `assertSent()`, `assertNotSent()`, `assertSentCount()`, `assertNothingSent()` check what would have been sent.
+- **Spend limits** — `AI_BUDGET_ENABLED`, `AI_BUDGET_DAILY`, `AI_BUDGET_MONTHLY`, per-provider limits, and `AI_BUDGET_FALLBACK` (e.g. `ollama`) to keep answering locally instead of failing. `BudgetExceededException` otherwise. `AI::spend()` shows the spend; `laravelai:doctor` checks the setup when the budget is on.
+
 ## v2.23.0 — 2026-12-24
 
 Everything here is either a fix for something that was already failing, or opt-in. Upgrading changes nothing else.

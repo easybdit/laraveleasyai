@@ -5,7 +5,9 @@ namespace EasyAI\LaravelAI\Drivers;
 use EasyAI\LaravelAI\Agent\Tool;
 use EasyAI\LaravelAI\Contracts\AIProviderInterface;
 use EasyAI\LaravelAI\Contracts\AIResponseInterface;
+use EasyAI\LaravelAI\Exceptions\BudgetExceededException;
 use EasyAI\LaravelAI\Exceptions\ConnectionException;
+use EasyAI\LaravelAI\Support\Budget;
 use EasyAI\LaravelAI\Support\TokenEstimator;
 use EasyAI\LaravelAI\Support\UsageLogger;
 use Illuminate\Http\Client\ConnectionException as HttpConnectionException;
@@ -231,6 +233,10 @@ abstract class AbstractDriver implements AIProviderInterface
      */
     public function chat(array $messages): AIResponseInterface
     {
+        if (config('ai.budget.enabled', false) && ($answer = $this->checkBudget($messages)) !== null) {
+            return $answer;
+        }
+
         if (!$this->shouldCache()) {
             $response = $this->doChat($messages);
             $this->logUsage($response);
@@ -250,6 +256,47 @@ abstract class AbstractDriver implements AIProviderInterface
         $this->logUsage($response);
 
         return $response;
+    }
+
+    /**
+     * Only runs when config('ai.budget.enabled') is on. Within the limits: null, the call goes ahead. Over a limit:
+     * with config('ai.budget.fallback') set to another provider (e.g. 'ollama'), the same request (system prompt,
+     * temperature, max tokens, format, tools, streaming) goes there instead; without one, BudgetExceededException.
+     */
+    protected function checkBudget(array $messages): ?AIResponseInterface
+    {
+        $reason = Budget::exceeded($this->getProviderName());
+        if ($reason === null) {
+            return null;
+        }
+
+        $fallback = config('ai.budget.fallback');
+        if (!$fallback || $fallback === $this->getProviderName()) {
+            $this->resetOverrides();
+            throw new BudgetExceededException("AI budget: {$reason}.", $this->getProviderName(), ['reason' => $reason]);
+        }
+
+        $this->log('Budget reached, using the fallback provider', ['reason' => $reason, 'fallback' => $fallback]);
+        $driver = clone app('laravel-ai')->provider($fallback);
+        if ($this->currentSystemPrompt !== null) {
+            $driver->systemPrompt($this->currentSystemPrompt);
+        }
+        if ($this->currentTemp !== null) {
+            $driver->temperature($this->currentTemp);
+        }
+        if ($this->currentMaxTokens !== null) {
+            $driver->maxTokens($this->currentMaxTokens);
+        }
+        if ($this->currentFormat !== null) {
+            $driver->format($this->currentFormat);
+        }
+        if ($this->currentTools) {
+            $driver->tools($this->currentTools);
+        }
+        $callback = $this->streamCallback;
+        $this->resetOverrides();
+
+        return $callback !== null ? $driver->stream($messages, $callback) : $driver->chat($messages);
     }
 
     /**
