@@ -22,7 +22,7 @@ class Summarizer
 
     /**
      * @param array{
-     *     style?: 'short'|'bullets'|'meeting',
+     *     style?: string,
      *     language?: string,
      *     provider?: string,
      *     model?: string,

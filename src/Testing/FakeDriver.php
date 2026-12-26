@@ -83,7 +83,7 @@ class FakeDriver extends AbstractDriver
             'system'      => $this->currentSystemPrompt,
             'format'      => $this->currentFormat,
             'temperature' => $this->currentTemp,
-            'tools'       => array_map(fn ($t) => $t->name ?? null, $this->currentTools),
+            'tools'       => array_map(fn ($t) => $t->name, $this->currentTools),
         ];
         $this->state->recorded[] = $request;
 
